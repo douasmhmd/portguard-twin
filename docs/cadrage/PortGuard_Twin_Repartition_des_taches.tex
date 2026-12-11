@@ -52,7 +52,7 @@
 {\color{white!80!navy}\footnotesize Projet IoT \,·\, ESI Rabat \,·\, Décembre 2026 \,·\, Groupe XX}\\[3pt]
 {\color{white}\fontsize{20}{22}\selectfont\bfseries PortGuard Twin \,—\, Répartition des tâches}\\[3pt]
 {\color{white}\small Ce que chaque membre doit faire, ce qu'il doit savoir avant de commencer, et ce qu'il livre.}\\[3pt]
-{\color{white!80!navy}\footnotesize P1 Salma Zirari \,·\, P2 Omar Boulahjour \,·\, P3 Ziyad Khribach \,·\, P4 Mohamed Douas (coordinateur) \hfill À lire avec la note de cadrage}
+{\color{white!80!navy}\footnotesize P1 Salma Zirari \,·\, P2 Omar Boulahjour \,·\, P3 Ziyad Khribach \,·\, P4 Mohamed Douas (coordinateur) \hfill À lire avec docs/backbone.md}
 \end{tcolorbox}
 
 % ---------------- 1. Essentiel commun ----------------
@@ -89,7 +89,7 @@
 \textbf{Topic} \texttt{portguard/\dots} & \textbf{Sens} & \textbf{Contenu (JSON)}\\
 \midrule
 \texttt{esp01/telemetry} & ESP32 $\rightarrow$ moteur & zone, son, rf, score\\
-\texttt{esp01/rid} & ESP32 $\rightarrow$ moteur & rid (D1, D2, D3, UNKNOWN), zone\\
+\texttt{esp01/rid} & ESP32 $\rightarrow$ moteur & rid (D1 à D7, UNKNOWN), zone\\
 \texttt{esp01/status} & ESP32 $\rightarrow$ moteur & online / offline (LWT)\\
 \texttt{esp01/cmd} & moteur $\rightarrow$ ESP32 & id, zone, actions\\
 \texttt{esp01/ack} & ESP32 $\rightarrow$ moteur & id, ok\\
@@ -99,13 +99,13 @@
 \end{center}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.44\linewidth}
-\lbl{Règles communes (valeurs à ajuster le jour 1)}
+\lbl{Règles communes (détail~: docs/backbone.md)}
 \begin{itemize}\small
-  \item Score $<$ 0,4~: rien (vert).
-  \item Remote ID autorisé dans cette zone~: \textbf{{\color{okblue}ami}}, journaliser.
-  \item Remote ID connu, hors de ses droits~: \textbf{{\color{amberc}violation}}.
-  \item Remote ID absent ou inconnu~: risque = score $\times$ criticité~; $\geq$ 0,5 \textbf{{\color{alert}intrus}}, sinon suspect (orange).
-  \item Changement d'état après 3 lectures consécutives.
+  \item Présence~: score $\geq$ 0,4 \textbf{ou} Remote ID reçu~; sinon calme (vert).
+  \item Drone de la flotte dans ses droits~: \textbf{{\color{okblue}ami}}, journaliser.
+  \item Drone de la flotte hors de ses droits~: \textbf{{\color{amberc}violation}}.
+  \item Sinon, risque = score $\times$ criticité~: $\geq$ 0,5 \textbf{{\color{alert}intrus}}, sinon suspect (orange).
+  \item Confirmation sur 3 lectures faite à la source.
 \end{itemize}
 \end{minipage}
 
@@ -117,42 +117,46 @@
 \toprule
 \textbf{Zone} & \textbf{Criticité} & \textbf{Réponse}\\
 \midrule
-Z1 Terminal GNL & 0,95 & Automatique~: sirène, projecteur, caméra\\
+Z1 Terminal énergie & 0,95 & Automatique~: sirène, projecteur, caméra\\
 Z2 Silos céréaliers & 0,9 & Alerte, caméra, PC sûreté\\
 Z3 Conteneurs (virtuel) & 0,6 & Alerte, suspension du levage\\
 Z4 Gare passagers & 0,8 & Alerte discrète, sans sirène\\
-Z5 Base drones (virtuel) & -- & Zone amie, journaliser\\
+Z5 PC sûreté, base (virtuel) & 0,5 & Alerte PC sûreté\\
 \bottomrule
 \end{tabularx}
 \end{center}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.44\linewidth}
 \lbl{Matrice d'accès des drones du port}\\[-6pt]
-\begin{center}\scriptsize
+\begin{center}\scriptsize\renewcommand{\arraystretch}{0.95}
 \newcommand{\ok}{{\color{okblue}$\checkmark$}}
 \newcommand{\no}{{\color{alert}$\times$}}
 \begin{tabular}{@{}l c c c c c@{}}
 \toprule
  & \textbf{Z1} & \textbf{Z2} & \textbf{Z3} & \textbf{Z4} & \textbf{Z5}\\
 \midrule
-D1 inspection quais & \no & \no & \ok & \no & \ok\\
-D2 périmètre & \no & \ok & \ok & \no & \ok\\
-D3 inspection GNL & \ok\textsuperscript{*} & \no & \no & \no & \ok\\
+D1 réservoirs & \ok & \no & \no & \no & \ok\\
+D2 silos & \no & \ok & \no & \no & \ok\\
+D3 terre-plein & \no & \no & \ok & \no & \ok\\
+D4 portiques & \no & \no & \ok\textsuperscript{*} & \no & \ok\\
+D5 passagers & \no & \no & \no & \ok & \ok\\
+D6 patrouille 1 & \no & \ok & \ok & \ok & \ok\\
+D7 patrouille 2 & \no & \ok & \ok & \ok & \ok\\
 \bottomrule
 \end{tabular}\\[1pt]
-{\scriptsize * de 8\,h à 10\,h seulement}
+{\scriptsize * de 6\,h à 22\,h seulement}
 \end{center}
 \end{minipage}
 
 \begin{tcolorbox}[enhanced,colback=soft,colframe=soft,arc=2pt,left=8pt,top=2pt,bottom=2pt,before skip=4pt]
-\small\textbf{\color{navy}Règle d'or~:} aucun bonus tant que ce scénario ne marche pas de bout en bout~: \emph{intrus sur Z2 $\rightarrow$ zone rouge dans le twin $\rightarrow$ Exécuter $\rightarrow$ servo et sirène dans Wokwi $\rightarrow$ accusé de réception affiché.} \textbf{Outils communs~:} dépôt GitHub, Wokwi (ESP32 Arduino), HiveMQ Cloud (offre gratuite), Python 3, rapport sur Overleaf ou Word.
+\small\textbf{\color{navy}Règle d'or~:} aucun bonus tant que ce scénario ne marche pas de bout en bout~: \emph{intrus sur Z2 $\rightarrow$ zone rouge dans le twin $\rightarrow$ Exécuter $\rightarrow$ servo et sirène dans Wokwi $\rightarrow$ accusé de réception affiché.}
 \end{tcolorbox}
 
 % ---------------- 2. Membres ----------------
 \section{Tâches de chaque membre}
 
 \begin{membre}{p1c}{P1 \,·\, Salma Zirari \,—\, Benchmark, conception, bilan}
-\lbl{À savoir avant de commencer~:} le sujet du prof et la note de cadrage. Références déjà choisies~: DroneShield SentryCiv (commercial, 2025), PRESERVE (recherche, 2024--2027), Embry-Riddle Acoustic Drone Detection (universitaire, 2025).
+\lbl{À savoir avant de commencer~:} références déjà choisies~: DroneShield SentryCiv (2025), PRESERVE (2024--2027), Embry-Riddle Acoustic Drone Detection (2025).
 
 \lbl{Tâches~:}
 \begin{itemize}
@@ -166,7 +170,7 @@ D3 inspection GNL & \ok\textsuperscript{*} & \no & \no & \no & \ok\\
 \begin{membre}{p2c}{P2 \,·\, Omar Boulahjour \,—\, Embarqué~: ESP32 et Wokwi}
 \lbl{À savoir avant de commencer~:} avec le WiFi actif, seules les broches ADC1 (32 à 39) lisent l'analogique. Bibliothèques~: PubSubClient + WiFiClientSecure (TLS), Adafruit NeoPixel, ESP32Servo, Adafruit SSD1306, Preferences (NVS). Identifiants HiveMQ fournis par P3.
 
-\lbl{Câblage~:} son/RF Z1 = 34/35, Z2 = 32/33, Z4 = 36/39 \,·\, boutons RID D1/D2/D3/inconnu = 25/26/27/14 \,·\, NeoPixel 16 \,·\, buzzer 17 \,·\, servo 18 (Z1 0°, Z2 90°, Z4 180°) \,·\, relais projecteur 19 \,·\, OLED 21/22.
+\lbl{Câblage~:} son/RF Z1 = 34/35, Z2 = 32/33, Z4 = 36/39 \,·\, boutons B1 \texttt{D1} / B2 \texttt{D6} / B3 inconnu = 25/26/27, B4 acquittement = 14 \,·\, NeoPixel 16 \,·\, buzzer 17 \,·\, servo 18 (Z1 0°, Z2 90°, Z4 180°) \,·\, relais projecteur 19 \,·\, OLED 21/22.
 
 \lbl{Tâches~:}
 \begin{itemize}
@@ -182,7 +186,8 @@ D3 inspection GNL & \ok\textsuperscript{*} & \no & \no & \no & \ok\\
 
 \lbl{Tâches~:}
 \begin{itemize}
-  \item \textbf{Jour 1~:} rédiger \texttt{contrat\_mqtt.md} et \texttt{port\_config.json} (zones, criticités, réponses, matrice d'accès, angles du servo), puis les distribuer.
+  \item \textbf{Jour 1~:} faire valider en v1 le backbone, \texttt{contrat\_mqtt.md} et \texttt{port\_config.json} (proposition v0.2 déjà dans le dépôt).
+  \item \texttt{decider()}~: faire passer les 15 cas de référence (\texttt{pytest tests/}), sans aucune valeur en dur.
   \item Le moteur~: abonnement aux topics, état de chaque zone, classification ami / violation / intrus, risque, recommandation avec sa justification, envoi au twin par WebSocket.
   \item «~Exécuter~» reçu du twin $\rightarrow$ \texttt{cmd} avec un identifiant $\rightarrow$ attente de l'\texttt{ack} (échec affiché après 3~s). Journal SQLite des événements, commandes et accusés de réception.
   \item Sécurité~: identifiants, validation des commandes et des données côté moteur, aucune donnée personnelle stockée inutilement.
@@ -197,7 +202,7 @@ D3 inspection GNL & \ok\textsuperscript{*} & \no & \no & \no & \ok\\
 \begin{itemize}
   \item \textbf{Coordination du projet~:} administration du dépôt GitHub (issues, relecture des pull requests), réunions, suivi du planning et du jalon d'intégration.
   \item La page du twin~: plan SVG des 5 zones colorées, nœuds (et état hors ligne), drones bleu / orange / rouge, panneau de recommandation avec justification, bouton «~Exécuter~», statut de l'accusé de réception, journal des événements.
-  \item Le script des nœuds virtuels~: Z3 et les drones de Z5 (D3 au repos, D1 en mission), au format du contrat.
+  \item Le script des nœuds virtuels~: Z3 et Z5 avec leurs drones (D3, D4, D6, D7), au format du contrat.
   \item Les 3 scénarios de démo (ami, violation, intrus) et la vidéo de secours.
 \end{itemize}
 \lbl{Tests~:} test nominal de bout en bout (zone rouge en moins de 2~s, puis commande, puis accusé de réception)~; coordination des tests de bout en bout. \quad \lbl{Livre~:} le chapitre twin et tests, la vidéo. \quad \lbl{Bonus~:} simulation de trajectoire, criticité selon l'activité du port.

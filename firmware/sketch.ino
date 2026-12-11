@@ -1,6 +1,6 @@
-// PortGuard Twin — firmware ESP32 (P2)
+// PortGuard Twin — firmware ESP32 (P2 · Omar)
 // Squelette : la structure est fixée, chaque TODO est une tâche de P2.
-// Contrat des messages : docs/contrat_mqtt.md
+// Règles : docs/backbone.md · Messages : docs/contrat_mqtt.md
 
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
@@ -8,18 +8,30 @@
 #include <Preferences.h>
 #include "secrets.h"   // copié depuis secrets.example.h, jamais commité
 
-// ---- Broches (ADC1 uniquement, car le WiFi est actif) ----
-const char* ZONES[3]   = {"Z1", "Z2", "Z4"};
-const int   PIN_SON[3] = {34, 32, 36};        // Z1, Z2, Z4
-const int   PIN_RF[3]  = {35, 33, 39};        // Z1, Z2, Z4
-const int   PIN_RID[4] = {25, 26, 27, 14};    // D1, D2, D3, UNKNOWN
-const int   PIN_NEOPIXEL = 16;
-const int   PIN_BUZZER   = 17;
-const int   PIN_SERVO    = 18;                // Z1 0°, Z2 90°, Z4 180°
-const int   PIN_RELAIS   = 19;                // projecteur
+// ---- Zones couvertes par l'ESP32 (ADC1 uniquement, car le WiFi est actif) ----
+const char* ZONES[3]     = {"Z1", "Z2", "Z4"};   // énergie, silos, passagers
+const int   PIN_SON[3]   = {34, 32, 36};
+const int   PIN_RF[3]    = {35, 33, 39};
+const int   SERVO_ANGLE[3] = {0, 90, 180};
+
+// ---- Boutons ----
+const int   PIN_BTN_RID[3] = {25, 26, 27};
+const char* RID_BTN[3]     = {"D1", "D6", "UNKNOWN"};  // B1 réservoirs, B2 patrouille, B3 inconnu
+const int   PIN_BTN_ACQ    = 14;                       // B4 : acquitte l'alarme locale
+
+// ---- Actionneurs ----
+const int PIN_NEOPIXEL = 16;   // 1 LED par zone
+const int PIN_BUZZER   = 17;   // sirène
+const int PIN_SERVO    = 18;   // caméra
+const int PIN_RELAIS   = 19;   // projecteur
 // OLED SSD1306 : SDA 21, SCL 22
 
-// ---- Topics (voir docs/contrat_mqtt.md) ----
+// ---- Règles (valeurs de config/port_config.json) ----
+const float POIDS_SON = 0.5, POIDS_RF = 0.5;
+const int   LECTURES_CONFIRMATION = 3;
+const unsigned long HEARTBEAT_MS = 10000;
+
+// ---- Topics (docs/contrat_mqtt.md) ----
 const char* T_TELEMETRY = "portguard/esp01/telemetry";
 const char* T_RID       = "portguard/esp01/rid";
 const char* T_STATUS    = "portguard/esp01/status";
@@ -36,12 +48,14 @@ void setup() {
 
 void loop() {
   // TODO P2 : maintenir la connexion MQTT (reconnexion si coupure)
-  // TODO P2 : lire son + RF de chaque zone -> score -> hystérésis (3 lectures)
-  // TODO P2 : publier sur T_TELEMETRY si le niveau change, sinon signal de vie toutes les 10 s
-  // TODO P2 : bouton Remote ID appuyé -> publier sur T_RID avec la zone la plus active
+  // TODO P2 : lire son + RF de chaque zone -> score = 0,5 son + 0,5 rf
+  // TODO P2 : changement de niveau confirmé après 3 lectures -> publier sur T_TELEMETRY
+  // TODO P2 : signal de vie toutes les 10 s
+  // TODO P2 : B1, B2, B3 -> publier sur T_RID avec la zone au score le plus élevé
+  // TODO P2 : B4 -> acquitter l'alarme locale
   // TODO P2 : broker injoignable + niveau ROUGE -> alarme locale (buzzer + LED)
 }
 
 // TODO P2 : callback MQTT
-//   - vérifier la commande (JSON valide, type, zone connue, actions autorisées, seuils entre 0 et 1)
-//   - exécuter si valide, puis publier l'ack {"id", "ok", "detail"} sur T_ACK
+//   - vérifier la commande (backbone.md, section 8)
+//   - exécuter si valide, puis publier l'ack {"id", "ok", "detail", "ts"} sur T_ACK

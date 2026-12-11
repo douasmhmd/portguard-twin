@@ -19,19 +19,34 @@ Projet IoT · 2026-2027
 - **Descendant** : commande validée par l'opérateur, du moteur vers l'ESP32, puis accusé de réception (`ack`).
 - Le moteur sert aussi la page du digital twin : un seul programme à lancer sur le PC de démo.
 
-Détails : [`docs/contrat_mqtt.md`](docs/contrat_mqtt.md) et [`config/port_config.json`](config/port_config.json).
+## Backbone : la source unique de vérité
+
+Avant de coder, chacun lit **[`docs/backbone.md`](docs/backbone.md)**. Il définit, pour toute l'équipe :
+- les **5 zones** du port type (énergie, céréales, conteneurs, passagers, PC sûreté), avec leur menace, leur criticité et leur réponse ;
+- la **flotte de 7 drones** (1 ou 2 par zone) et leurs droits d'accès ;
+- la **table de décision** : calme, ami, violation, suspect, intrus ;
+- le cycle de vie des incidents, la validation des données, le journal et le message d'état du twin.
+
+Les valeurs sont dans [`config/port_config.json`](config/port_config.json), les messages dans [`docs/contrat_mqtt.md`](docs/contrat_mqtt.md). La logique est vérifiée par **15 cas de référence** :
+
+```bash
+pip install pytest
+pytest tests/
+```
+
+Règle : aucune valeur métier écrite en dur dans le code, et aucune règle recodée ailleurs que dans le moteur.
 
 ## Structure du dépôt
 
 | Dossier | Contenu | Responsable |
 |---|---|---|
 | `docs/` | Note de cadrage, répartition, contrat MQTT, rapport, PPT | P1 (contrat : P3) |
-| `config/` | `port_config.json` : zones, criticités, matrice d'accès, règles | P3 |
+| `config/` | `port_config.json` : zones, flotte, actions, règles | P3 (validé par P2, P3, P4) |
 | `firmware/` | Sketch ESP32, `diagram.json` Wokwi, bibliothèques | P2 |
 | `engine/` | Moteur de décision FastAPI, base SQLite | P3 |
 | `twin/` | Page web du digital twin (carte, panneau de décision, journal) | P4 |
 | `simulator/` | Nœuds virtuels Python (Z3, drones de Z5) | P4 |
-| `tests/` | Matrice de tests et preuves (captures, logs) | P4 + tous |
+| `tests/` | Cas de référence (pytest), matrice de tests, preuves | P3 (cas), P1 (matrice), P4 (exécution) |
 
 ## Démarrage rapide
 
@@ -65,7 +80,8 @@ Détails : [`docs/contrat_mqtt.md`](docs/contrat_mqtt.md) et [`config/port_confi
 
 ## Avancement du MVP
 
-- [ ] Contrat MQTT v1 figé (jour 1)
+- [ ] Backbone, `port_config.json` et contrat MQTT figés en v1 (jour 1)
+- [ ] Les 15 cas de référence passent (`pytest tests/`)
 - [ ] L'ESP32 publie la télémétrie et le Remote ID
 - [ ] Le moteur classe ami / violation / intrus et produit la recommandation
 - [ ] Le twin affiche les 5 zones et les drones en temps réel

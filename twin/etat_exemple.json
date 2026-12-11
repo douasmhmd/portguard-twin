@@ -1,0 +1,136 @@
+{
+  "type": "etat",
+  "ts": 1765480000,
+  "zones": {
+    "Z1": {
+      "couleur": "BLEU",
+      "statut": "ami",
+      "risque": 0.0
+    },
+    "Z2": {
+      "couleur": "ROUGE",
+      "statut": "intrus",
+      "risque": 0.65
+    },
+    "Z3": {
+      "couleur": "BLEU",
+      "statut": "ami",
+      "risque": 0.0
+    },
+    "Z4": {
+      "couleur": "VERT",
+      "statut": "calme",
+      "risque": 0.0
+    },
+    "Z5": {
+      "couleur": "BLEU",
+      "statut": "ami",
+      "risque": 0.0
+    }
+  },
+  "drones": [
+    {
+      "id": "D1",
+      "zone": "Z1",
+      "statut": "ami"
+    },
+    {
+      "id": null,
+      "zone": "Z2",
+      "statut": "intrus"
+    },
+    {
+      "id": "D3",
+      "zone": "Z3",
+      "statut": "ami"
+    },
+    {
+      "id": "D6",
+      "zone": "Z5",
+      "statut": "ami"
+    },
+    {
+      "id": "D7",
+      "zone": "Z5",
+      "statut": "ami"
+    }
+  ],
+  "flotte": {
+    "D1": {
+      "zone": "Z1",
+      "vu_a": 1765479998
+    },
+    "D2": {
+      "zone": null,
+      "vu_a": null
+    },
+    "D3": {
+      "zone": "Z3",
+      "vu_a": 1765479999
+    },
+    "D4": {
+      "zone": null,
+      "vu_a": null
+    },
+    "D5": {
+      "zone": null,
+      "vu_a": null
+    },
+    "D6": {
+      "zone": "Z5",
+      "vu_a": 1765479997
+    },
+    "D7": {
+      "zone": "Z5",
+      "vu_a": 1765479997
+    }
+  },
+  "noeuds": {
+    "esp01": "online",
+    "virt01": "online"
+  },
+  "recommandations": [
+    {
+      "id": "R1",
+      "incident": "I1",
+      "zone": "Z2",
+      "statut": "intrus",
+      "risque": 0.65,
+      "actions": [
+        "servo",
+        "sirene",
+        "projecteur",
+        "alerte_pc"
+      ],
+      "mode": "validation",
+      "justification": "score 0,72 · sans Remote ID · zone silos (criticité 0,9)"
+    }
+  ],
+  "commandes": [],
+  "journal": [
+    {
+      "ts": 1765479997,
+      "type": "DRONE_AMI",
+      "zone": "Z5",
+      "texte": "D6 et D7 au repos à la base"
+    },
+    {
+      "ts": 1765479999,
+      "type": "DRONE_AMI",
+      "zone": "Z3",
+      "texte": "D3 (inventaire du terre-plein) en mission"
+    },
+    {
+      "ts": 1765480000,
+      "type": "INTRUS",
+      "zone": "Z2",
+      "texte": "Drone sans Remote ID sur le terminal céréalier"
+    },
+    {
+      "ts": 1765480000,
+      "type": "RECOMMANDATION",
+      "zone": "Z2",
+      "texte": "R1 : servo, sirène, projecteur, alerte PC"
+    }
+  ]
+}

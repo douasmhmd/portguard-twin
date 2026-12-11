@@ -26,6 +26,9 @@ Puis ouvrir http://localhost:8000. Les identifiants sont lus dans le `.env` à l
 - [ ] Rédiger la v1 de `docs/contrat_mqtt.md` et de `config/port_config.json` (jour 1)
 - [ ] Connexion MQTT en TLS et abonnement aux topics du contrat
 - [ ] Rejet des données incohérentes (valeurs hors de 0 à 1, capteur figé)
-- [ ] Classification ami / violation / intrus, risque, recommandation avec justification
+- [ ] Coder `decider()` dans `app/decision.py` jusqu'à ce que `pytest tests/` passe les 15 cas de référence (backbone.md, section 5)
+- [ ] Plusieurs Remote ID dans une zone : garder la sortie la plus grave
+- [ ] Cycle de vie des incidents et événements du journal (backbone.md, sections 7 et 9)
+- [ ] Message d'état complet vers le twin (backbone.md, section 10)
 - [ ] « Exécuter » → commande → attente de l'`ack` (échec après `ack_timeout_s`)
 - [ ] Journal SQLite des événements, commandes et accusés de réception

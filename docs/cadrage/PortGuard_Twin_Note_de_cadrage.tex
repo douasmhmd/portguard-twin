@@ -114,7 +114,7 @@ Le digital twin fait deux choses~: il \textbf{reflète le port en direct} (les c
   {\footnotesize\bfseries\color{navy} Terrain simulé (Wokwi)}\\[1pt]
   ESP32 + capteurs et actionneurs\\[3pt]
   • Son + RF~: zones Z1, Z2, Z4\\
-  • Boutons Remote ID~: D1, D2, D3, inconnu\\
+  • Boutons Remote ID~: D1, D6, inconnu\\
   • Servo-caméra, sirène, projecteur, LED\\
   • Score local + alarme de repli};
 \node[blk,text width=2.35cm] (mqtt) at (4.85,0) {%
@@ -181,11 +181,11 @@ Le digital twin fait deux choses~: il \textbf{reflète le port en direct} (les c
 \toprule
 \textbf{Zone} & \textbf{Criticité} & \textbf{Réponse recommandée}\\
 \midrule
-{\color{alert}\bfseries Z1} Terminal GNL / hydrocarbures & 0,95 & Automatique~: sirène, projecteur, caméra\\
+{\color{alert}\bfseries Z1} Terminal énergie (carburant, GNL) & 0,95 & Automatique~: sirène, projecteur, caméra\\
 {\color{amberc}\bfseries Z2} Silos céréaliers & 0,9 & Alerte, vérification caméra, PC sûreté\\
 {\color{amberc}\bfseries Z3} Conteneurs et portiques & 0,6 & Alerte, suspension du levage\\
 {\color{amberc}\bfseries Z4} Gare passagers & 0,8 & Alerte discrète, \textbf{sans sirène}\\
-{\color{gray}\bfseries Z5} Base drones, PC sûreté & -- & Zone amie~: journaliser\\
+{\color{gray}\bfseries Z5} PC sûreté, base des drones & 0,5 & Alerte PC sûreté\\
 \bottomrule
 \end{tabularx}
 \end{center}
@@ -198,7 +198,8 @@ Le digital twin fait deux choses~: il \textbf{reflète le port en direct} (les c
 \midrule
 Drone du port, dans sa zone et son créneau & {\color{okblue}\bfseries Ami} & Journaliser\\
 Drone du port, hors de ses droits & {\color{amberc}\bfseries Violation} & Alerte, retour base\\
-Remote ID inconnu ou absent & {\color{alert}\bfseries Intrus} & Réponse de la zone\\
+Remote ID inconnu ou absent, risque $\geq$ 0,5 & {\color{alert}\bfseries Intrus} & Réponse de la zone\\
+Remote ID inconnu ou absent, risque $<$ 0,5 & {\color{amberc}\bfseries Suspect} & Vérification caméra\\
 \bottomrule
 \end{tabularx}
 \end{center}
@@ -223,7 +224,7 @@ Remote ID inconnu ou absent & {\color{alert}\bfseries Intrus} & Réponse de la z
 \fill[accent!8,rounded corners=3pt] (0,4.25) rectangle (17.5,4.95);
 \node[text=accent] at (8.75,4.6) {Mer \,·\, chenal d'accès des navires};
 \draw[zone,draw=alert,fill=alert!9] (0,2.35) rectangle (5.65,4.05);
-\node[zt,text=alert] at (0.12,3.95) {Z1 · Terminal GNL / hydrocarbures};
+\node[zt,text=alert] at (0.12,3.95) {Z1 · Terminal énergie (carburant, GNL)};
 \node[zs] at (0.12,3.6) {Criticité 0,95 · réponse automatique};
 \draw[zone,draw=amberc,fill=amberc!9] (5.92,2.35) rectangle (11.58,4.05);
 \node[zt,text=amberc!80!black] at (6.04,3.95) {Z2 · Silos céréaliers};
@@ -235,16 +236,16 @@ Remote ID inconnu ou absent & {\color{alert}\bfseries Intrus} & Réponse de la z
 \node[zt,text=amberc!80!black] at (0.12,2.0) {Z4 · Gare passagers};
 \node[zs] at (0.12,1.65) {Criticité 0,8 · alerte discrète, sans sirène};
 \draw[zone,draw=gray,fill=gray!10] (8.9,0.4) rectangle (17.5,2.1);
-\node[zt,text=black!70] at (9.02,2.0) {Z5 · Base des drones du port et PC sûreté};
-\node[zs] at (9.02,1.65) {Zone amie · drones identifiés par Remote ID};
+\node[zt,text=black!70] at (9.02,2.0) {Z5 · PC sûreté et base des drones};
+\node[zs] at (9.02,1.65) {Criticité 0,5 · base de la flotte D6, D7};
 \node[nw] at (4.9,2.65) {}; \node[nw] at (5.25,2.65) {};
 \node[nw] at (11.2,2.65) {};
 \node[nv] at (16.75,2.65) {}; \node[nv] at (17.1,2.65) {};
 \node[nw] at (8.2,0.7) {};
-\drone{1.0,2.85}{amberc}{D2 hors de ses droits~: violation}
+\drone{1.0,2.85}{amberc}{D6 en zone ATEX~: violation}
 \drone{7.0,2.85}{alert}{Drone sans Remote ID~: intrus}
-\drone{12.9,2.85}{okblue}{D1 en mission~: ami}
-\drone{9.6,0.85}{okblue}{D3 au repos~: ami}
+\drone{12.9,2.85}{okblue}{D3 en mission~: ami}
+\drone{9.6,0.85}{okblue}{D7 au repos~: ami}
 \node[nw] at (0.15,0.05) {}; \node[anchor=west] at (0.3,0.05) {Nœud capteur simulé dans Wokwi};
 \node[nv] at (4.65,0.05) {}; \node[anchor=west] at (4.8,0.05) {Nœud virtuel (script Python)};
 \node[anchor=west,text=black!70] at (8.9,0.05) {Couleur du drone = statut calculé par le moteur de décision};
@@ -252,17 +253,21 @@ Remote ID inconnu ou absent & {\color{alert}\bfseries Intrus} & Réponse de la z
 \end{center}
 
 \vspace{2pt}
-{\color{navy}\bfseries Matrice d'accès des drones du port} {\footnotesize\color{black!65}(un drone absent de la matrice est toujours un intrus)}\\[-4pt]
+{\color{navy}\bfseries Matrice d'accès des drones du port} {\footnotesize\color{black!65}(1 ou 2 drones par zone~; un drone absent de la matrice est suspect ou intrus)}\\[-4pt]
 \begin{center}\footnotesize
 \newcommand{\ok}{{\color{okblue}$\checkmark$}}
 \newcommand{\no}{{\color{alert}$\times$}}
 \begin{tabular}{@{}l c c c c c@{}}
 \toprule
-\textbf{Drone du port} & \textbf{Z1 GNL} & \textbf{Z2 Silos} & \textbf{Z3 Conteneurs} & \textbf{Z4 Passagers} & \textbf{Z5 Base}\\
+\textbf{Drone du port} & \textbf{Z1 Énergie} & \textbf{Z2 Silos} & \textbf{Z3 Conteneurs} & \textbf{Z4 Passagers} & \textbf{Z5 Base}\\
 \midrule
-D1 · inspection des quais & \no & \no & \ok & \no & \ok\\
-D2 · surveillance du périmètre & \no & \ok & \ok & \no & \ok\\
-D3 · inspection GNL & \ok\ (8\,h--10\,h) & \no & \no & \no & \ok\\
+D1 · inspection des réservoirs & \ok & \no & \no & \no & \ok\\
+D2 · inspection des silos & \no & \ok & \no & \no & \ok\\
+D3 · inventaire du terre-plein & \no & \no & \ok & \no & \ok\\
+D4 · inspection des portiques & \no & \no & \ok\ (6\,h--22\,h) & \no & \ok\\
+D5 · surveillance des passagers & \no & \no & \no & \ok & \ok\\
+D6 · patrouille de sûreté 1 & \no & \ok & \ok & \ok & \ok\\
+D7 · patrouille de sûreté 2 & \no & \ok & \ok & \ok & \ok\\
 \bottomrule
 \end{tabular}
 \end{center}

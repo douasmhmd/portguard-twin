@@ -1,0 +1,61 @@
+[
+  {"id": "C01_calme",                 "description": "Score faible, aucun Remote ID : rien à signaler",
+   "entree": {"zone": "Z2", "score": 0.2, "rid": null, "heure": "14:00"},
+   "attendu": {"statut": "calme", "couleur": "VERT", "risque": 0.0, "actions": [], "mode": "aucun"}},
+
+  {"id": "C02_ami_patrouille",        "description": "Patrouille de sûreté D6 sur les silos : autorisée",
+   "entree": {"zone": "Z2", "score": 0.7, "rid": "D6", "heure": "14:00"},
+   "attendu": {"statut": "ami", "couleur": "BLEU", "risque": 0.0, "actions": ["journaliser"], "mode": "journal"}},
+
+  {"id": "C03_ami_au_repos",          "description": "D7 posé à sa base : présence révélée par le seul Remote ID",
+   "entree": {"zone": "Z5", "score": 0.1, "rid": "D7", "heure": "14:00"},
+   "attendu": {"statut": "ami", "couleur": "BLEU", "risque": 0.0, "actions": ["journaliser"], "mode": "journal"}},
+
+  {"id": "C04_violation_atex",        "description": "Patrouille D6 au-dessus du terminal énergie (zone ATEX interdite)",
+   "entree": {"zone": "Z1", "score": 0.8, "rid": "D6", "heure": "14:00"},
+   "attendu": {"statut": "violation", "couleur": "ORANGE", "risque": 0.76, "actions": ["alerte_pc", "retour_base"], "mode": "validation"}},
+
+  {"id": "C05_violation_zone",        "description": "Drone des réservoirs D1 au-dessus de la gare passagers",
+   "entree": {"zone": "Z4", "score": 0.6, "rid": "D1", "heure": "14:00"},
+   "attendu": {"statut": "violation", "couleur": "ORANGE", "risque": 0.48, "actions": ["alerte_pc", "retour_base"], "mode": "validation"}},
+
+  {"id": "C06_violation_creneau",     "description": "D4 sur les portiques de nuit, hors de son créneau 06:00-22:00",
+   "entree": {"zone": "Z3", "score": 0.8, "rid": "D4", "heure": "23:30"},
+   "attendu": {"statut": "violation", "couleur": "ORANGE", "risque": 0.48, "actions": ["alerte_pc", "retour_base"], "mode": "validation"}},
+
+  {"id": "C07_ami_creneau",           "description": "D4 sur les portiques de jour, dans son créneau",
+   "entree": {"zone": "Z3", "score": 0.8, "rid": "D4", "heure": "10:00"},
+   "attendu": {"statut": "ami", "couleur": "BLEU", "risque": 0.0, "actions": ["journaliser"], "mode": "journal"}},
+
+  {"id": "C08_intrus_silos",          "description": "Drone sans Remote ID sur les silos : scénario de la règle d'or",
+   "entree": {"zone": "Z2", "score": 0.72, "rid": null, "heure": "14:00"},
+   "attendu": {"statut": "intrus", "couleur": "ROUGE", "risque": 0.65, "actions": ["servo", "sirene", "projecteur", "alerte_pc"], "mode": "validation"}},
+
+  {"id": "C09_intrus_energie_auto",   "description": "Intrus sur le terminal énergie : réponse automatique",
+   "entree": {"zone": "Z1", "score": 0.6, "rid": null, "heure": "14:00"},
+   "attendu": {"statut": "intrus", "couleur": "ROUGE", "risque": 0.57, "actions": ["servo", "sirene", "projecteur", "alerte_pc", "suspendre_transfert"], "mode": "automatique"}},
+
+  {"id": "C10_intrus_passagers",      "description": "Intrus sur la gare passagers : réponse sans sirène",
+   "entree": {"zone": "Z4", "score": 0.8, "rid": null, "heure": "14:00"},
+   "attendu": {"statut": "intrus", "couleur": "ROUGE", "risque": 0.64, "actions": ["servo", "led", "alerte_agents"], "mode": "validation"}},
+
+  {"id": "C11_suspect_son_seul",      "description": "Son fort mais RF faible (score 0,5) sur les silos : vérification",
+   "entree": {"zone": "Z2", "score": 0.5, "rid": null, "heure": "14:00"},
+   "attendu": {"statut": "suspect", "couleur": "ORANGE", "risque": 0.45, "actions": ["servo", "alerte_pc"], "mode": "validation"}},
+
+  {"id": "C12_suspect_faible_crit",   "description": "Même signal fort sur le PC sûreté (criticité 0,5) : suspect",
+   "entree": {"zone": "Z5", "score": 0.8, "rid": null, "heure": "14:00"},
+   "attendu": {"statut": "suspect", "couleur": "ORANGE", "risque": 0.4, "actions": ["alerte_pc"], "mode": "validation"}},
+
+  {"id": "C13_intrus_rid_inconnu",    "description": "Remote ID non enregistré sur les conteneurs",
+   "entree": {"zone": "Z3", "score": 0.9, "rid": "UNKNOWN", "heure": "14:00"},
+   "attendu": {"statut": "intrus", "couleur": "ROUGE", "risque": 0.54, "actions": ["alerte_pc", "suspendre_levage"], "mode": "validation"}},
+
+  {"id": "C14_rid_inconnu_sans_signal","description": "Remote ID inconnu reçu sans signal acoustique ni RF : suspect",
+   "entree": {"zone": "Z2", "score": null, "rid": "UNKNOWN", "heure": "14:00"},
+   "attendu": {"statut": "suspect", "couleur": "ORANGE", "risque": 0.0, "actions": ["servo", "alerte_pc"], "mode": "validation"}},
+
+  {"id": "C15_seuil_detection",       "description": "Score exactement au seuil de détection sur le terminal énergie",
+   "entree": {"zone": "Z1", "score": 0.4, "rid": null, "heure": "14:00"},
+   "attendu": {"statut": "suspect", "couleur": "ORANGE", "risque": 0.38, "actions": ["servo", "alerte_pc"], "mode": "validation"}}
+]
