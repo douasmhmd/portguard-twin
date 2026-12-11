@@ -50,10 +50,10 @@ Détails : [`docs/contrat_mqtt.md`](docs/contrat_mqtt.md) et [`config/port_confi
 
 | Membre | Rôle |
 |---|---|
-| P1 · … | Chef de projet : benchmark, conception, bilan, rapport et PPT |
-| P2 · … | Embarqué : ESP32 et Wokwi |
-| P3 · … | Moteur de décision, réseau et sécurité |
-| P4 · … | Digital twin, démo et tests de bout en bout |
+| P1 · Salma Zirari | Benchmark, conception, bilan, rapport et PPT |
+| P2 · Omar Boulahjour | Embarqué : ESP32 et Wokwi |
+| P3 · Ziyad Khribach | Moteur de décision, réseau et sécurité |
+| P4 · Mohamed Douas | **Coordination du projet**, digital twin, démo et tests de bout en bout |
 
 ## Règles de contribution
 

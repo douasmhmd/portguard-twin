@@ -52,7 +52,7 @@
 {\color{white!80!navy}\footnotesize Projet IoT \,·\, ESI Rabat \,·\, Décembre 2026 \,·\, Groupe XX}\\[3pt]
 {\color{white}\fontsize{20}{22}\selectfont\bfseries PortGuard Twin \,—\, Répartition des tâches}\\[3pt]
 {\color{white}\small Ce que chaque membre doit faire, ce qu'il doit savoir avant de commencer, et ce qu'il livre.}\\[3pt]
-{\color{white!80!navy}\footnotesize P1 \dots\ \,·\, P2 \dots\ \,·\, P3 \dots\ \,·\, P4 \dots \hfill À lire avec la note de cadrage}
+{\color{white!80!navy}\footnotesize P1 Salma Zirari \,·\, P2 Omar Boulahjour \,·\, P3 Ziyad Khribach \,·\, P4 Mohamed Douas (coordinateur) \hfill À lire avec la note de cadrage}
 \end{tcolorbox}
 
 % ---------------- 1. Essentiel commun ----------------
@@ -151,19 +151,19 @@ D3 inspection GNL & \ok\textsuperscript{*} & \no & \no & \no & \ok\\
 % ---------------- 2. Membres ----------------
 \section{Tâches de chaque membre}
 
-\begin{membre}{p1c}{P1 \,—\, Chef de projet~: benchmark, conception, bilan}
+\begin{membre}{p1c}{P1 \,·\, Salma Zirari \,—\, Benchmark, conception, bilan}
 \lbl{À savoir avant de commencer~:} le sujet du prof et la note de cadrage. Références déjà choisies~: DroneShield SentryCiv (commercial, 2025), PRESERVE (recherche, 2024--2027), Embry-Riddle Acoustic Drone Detection (universitaire, 2025).
 
 \lbl{Tâches~:}
 \begin{itemize}
   \item \textbf{Tâche 1~:} une fiche par référence (intitulé et concepts, porteurs, dates, budget, architecture, capteurs, réseau, services, résultats, limites), puis le tableau comparatif~: critères communs (coût, maturité, architecture, sécurité, ouverture) + 3 critères propres (passivité, menaces couvertes, localisation et identification).
   \item \textbf{Tâche 2~:} besoin, bénéficiaires, valeur ajoutée, exigences mesurables, périmètre MVP, budget, planning. Justifier le choix «~sur site~» (souveraineté, loi 09-08~: documenter où vont les données, sans affirmer de conformité).
-  \item \textbf{Tâche 4~:} la matrice exigence $\rightarrow$ résultat attendu $\rightarrow$ observation $\rightarrow$ preuve, puis la conclusion et les perspectives (cloud Azure, Snowflake, triangulation, maquette).
+  \item \textbf{Tâche 4~:} la matrice exigence $\rightarrow$ résultat attendu $\rightarrow$ observation $\rightarrow$ preuve, en rassemblant les preuves fournies par chaque membre, puis la conclusion et les perspectives (cloud Azure, Snowflake, triangulation, maquette).
 \end{itemize}
 \lbl{Livre~:} le rapport assemblé, le PPT, l'envoi à melhaloui@esi.ac.ma au plus tard 24~h avant, nomenclature \texttt{Groupe\_XX\_IoT\_SmartPort}. \quad \lbl{Reçoit~:} un chapitre et des preuves de chaque membre.
 \end{membre}
 
-\begin{membre}{p2c}{P2 \,—\, Embarqué~: ESP32 et Wokwi}
+\begin{membre}{p2c}{P2 \,·\, Omar Boulahjour \,—\, Embarqué~: ESP32 et Wokwi}
 \lbl{À savoir avant de commencer~:} avec le WiFi actif, seules les broches ADC1 (32 à 39) lisent l'analogique. Bibliothèques~: PubSubClient + WiFiClientSecure (TLS), Adafruit NeoPixel, ESP32Servo, Adafruit SSD1306, Preferences (NVS). Identifiants HiveMQ fournis par P3.
 
 \lbl{Câblage~:} son/RF Z1 = 34/35, Z2 = 32/33, Z4 = 36/39 \,·\, boutons RID D1/D2/D3/inconnu = 25/26/27/14 \,·\, NeoPixel 16 \,·\, buzzer 17 \,·\, servo 18 (Z1 0°, Z2 90°, Z4 180°) \,·\, relais projecteur 19 \,·\, OLED 21/22.
@@ -177,7 +177,7 @@ D3 inspection GNL & \ok\textsuperscript{*} & \no & \no & \no & \ok\\
 \lbl{Tests~:} perte réseau, redémarrage, commande invalide côté ESP32, donnée incohérente côté capteur. \quad \lbl{Livre~:} le lien Wokwi, la capture du schéma, le code commenté, les preuves. \quad \lbl{Bonus~:} maquette physique.
 \end{membre}
 
-\begin{membre}{p3c}{P3 \,—\, Moteur de décision, réseau et sécurité}
+\begin{membre}{p3c}{P3 \,·\, Ziyad Khribach \,—\, Moteur de décision, réseau et sécurité}
 \lbl{À savoir avant de commencer~:} Python, FastAPI, paho-mqtt, WebSocket, SQLite. Créer le cluster HiveMQ Cloud gratuit (TLS, port 8883) avec un identifiant par client~: \texttt{esp01}, \texttt{moteur}, \texttt{virt}.
 
 \lbl{Tâches~:}
@@ -190,16 +190,17 @@ D3 inspection GNL & \ok\textsuperscript{*} & \no & \no & \no & \ok\\
 \lbl{Tests~:} commande invalide et donnée incohérente côté moteur, cas ami, violation et intrus. \quad \lbl{Livre~:} le code, le chapitre architecture logicielle, données et sécurité. \quad \lbl{Fournit~:} les identifiants à P2 et P4, le flux WebSocket à P4.
 \end{membre}
 
-\begin{membre}{p4c}{P4 \,—\, Digital twin, démo et tests de bout en bout}
+\begin{membre}{p4c}{P4 \,·\, Mohamed Douas \,—\, Coordination, digital twin et démo}
 \lbl{À savoir avant de commencer~:} HTML/JS, SVG, WebSocket, Python paho-mqtt. Le plan des 5 zones est en page 2 de la note de cadrage. Commencer \textbf{tout de suite} avec de faux messages, sans attendre P2 et P3.
 
 \lbl{Tâches~:}
 \begin{itemize}
+  \item \textbf{Coordination du projet~:} administration du dépôt GitHub (issues, relecture des pull requests), réunions, suivi du planning et du jalon d'intégration.
   \item La page du twin~: plan SVG des 5 zones colorées, nœuds (et état hors ligne), drones bleu / orange / rouge, panneau de recommandation avec justification, bouton «~Exécuter~», statut de l'accusé de réception, journal des événements.
   \item Le script des nœuds virtuels~: Z3 et les drones de Z5 (D3 au repos, D1 en mission), au format du contrat.
   \item Les 3 scénarios de démo (ami, violation, intrus) et la vidéo de secours.
 \end{itemize}
-\lbl{Tests~:} test nominal de bout en bout (zone rouge en moins de 2~s, puis commande, puis accusé de réception)~; coordination des tests de bout en bout et collecte des preuves horodatées. \quad \lbl{Livre~:} le chapitre twin et tests, la vidéo. \quad \lbl{Bonus~:} simulation de trajectoire, criticité selon l'activité du port.
+\lbl{Tests~:} test nominal de bout en bout (zone rouge en moins de 2~s, puis commande, puis accusé de réception)~; coordination des tests de bout en bout. \quad \lbl{Livre~:} le chapitre twin et tests, la vidéo. \quad \lbl{Bonus~:} simulation de trajectoire, criticité selon l'activité du port.
 \end{membre}
 
 % ---------------- 3. Planning ----------------
@@ -222,11 +223,11 @@ D3 inspection GNL & \ok\textsuperscript{*} & \no & \no & \no & \ok\\
 \toprule
 \textbf{Qui} & \textbf{Partie} & \textbf{Durée}\\
 \midrule
-P1 & Contexte, benchmark, besoin & 4 min\\
-P2 & Terrain et Wokwi & 3 min\\
-P3 & Décision et sécurité & 3 min\\
-P4 & Démo du twin et tests & 4 min\\
-P1 & Conclusion & 1 min\\
+Salma & Contexte, benchmark, besoin & 4 min\\
+Omar & Terrain et Wokwi & 3 min\\
+Ziyad & Décision et sécurité & 3 min\\
+Mohamed & Démo du twin et tests & 4 min\\
+Salma & Conclusion & 1 min\\
 \bottomrule
 \end{tabular}
 \end{minipage}

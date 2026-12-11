@@ -1,6 +1,6 @@
 # Matrice de tests PortGuard Twin
 
-> Rédaction : P1 · Exécution de bout en bout : P4 · Chaque membre teste son bloc.
+> Rédaction et collecte des preuves : P1 (Salma) · Exécution de bout en bout : P4 (Mohamed) · Chaque membre teste son bloc.
 > Les identifiants d'exigences (E1, E2…) doivent correspondre au chapitre « conception » du rapport.
 > Chaque preuve est enregistrée dans `tests/preuves/` sous le nom `T<n>_<description>.png` (ou `.log`, `.mp4`).
 
