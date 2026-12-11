@@ -1,0 +1,274 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[scaled=0.95]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage[a4paper,top=1.3cm,bottom=1.4cm,left=1.6cm,right=1.6cm]{geometry}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[most]{tcolorbox}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{colortbl}
+\usepackage{amssymb}
+
+\definecolor{navy}{RGB}{12,45,87}
+\definecolor{accent}{RGB}{24,95,165}
+\definecolor{alert}{RGB}{163,45,45}
+\definecolor{amberc}{RGB}{186,117,23}
+\definecolor{okblue}{RGB}{24,95,165}
+\definecolor{soft}{RGB}{241,245,250}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\renewcommand{\arraystretch}{1.15}
+
+\titleformat{\section}{\large\bfseries\color{navy}}{\thesection.}{0.5em}{}[\vspace{-4pt}{\color{navy!35}\rule{\linewidth}{0.6pt}}]
+\titlespacing*{\section}{0pt}{8pt}{4pt}
+
+\setlist[itemize]{leftmargin=1.1em,itemsep=1.5pt,topsep=2pt,parsep=0pt,label={\color{accent}\small$\blacktriangleright$}}
+\setlist[enumerate]{leftmargin=1.4em,itemsep=1.5pt,topsep=2pt,parsep=0pt}
+
+\newcommand{\stepc}[1]{\tikz[baseline=(c.base)]\node[circle,fill=accent,text=white,inner sep=1.2pt,font=\scriptsize\bfseries](c){#1};}
+
+\begin{document}
+
+% ---------------- En-tête ----------------
+\begin{tcolorbox}[colback=navy,colframe=navy,arc=4pt,boxsep=4pt,left=8pt,right=8pt,top=6pt,bottom=6pt]
+{\color{white!80!navy}\footnotesize Note de cadrage \,·\, Projet IoT \,·\, ESI Rabat \,·\, Décembre 2026 \,·\, Groupe XX}\\[3pt]
+{\color{white}\fontsize{22}{24}\selectfont\bfseries PortGuard Twin}\\[3pt]
+{\color{white}\normalsize Digital twin de supervision en temps réel et plateforme d'aide à la décision pour la détection passive de drones dans les futurs ports intelligents marocains}\\[4pt]
+{\color{white!80!navy}\footnotesize Membres~: P1 \dots\ \,·\, P2 \dots\ \,·\, P3 \dots\ \,·\, P4 \dots \hfill À lire par les 4 membres avant la répartition des tâches}
+\end{tcolorbox}
+
+% ---------------- 1. Solution ----------------
+\section{La solution PortGuard Twin}
+
+PortGuard Twin est une \textbf{réplique virtuelle d'un port}, alimentée en temps réel par des \textbf{capteurs passifs} (ils écoutent, ils n'émettent rien). Elle détecte les drones, les classe (ami, intrus ou violation d'accès) et recommande à l'opérateur la réponse adaptée à chaque zone, puis exécute cette réponse sur le terrain. \textbf{Le système détecte et alerte~; il ne neutralise pas le drone.}
+
+\vspace{2pt}
+\begin{tcbraster}[raster columns=3,raster equal height,raster column skip=6pt,
+  enhanced,colback=soft,colframe=navy!25,arc=3pt,boxrule=0.5pt,left=5pt,right=5pt,top=3pt,bottom=3pt,fontupper=\small]
+\begin{tcolorbox}
+{\color{navy}\bfseries 1 · Détecter}\\
+Trois indices passifs~: le \textbf{son} des hélices, le \textbf{signal radio} 2,4~GHz entre le drone et sa télécommande, et le \textbf{Remote ID}, l'identité numérique diffusée par les drones récents.
+\end{tcolorbox}
+\begin{tcolorbox}
+{\color{navy}\bfseries 2 · Comprendre}\\
+Le digital twin situe le drone dans une zone du port, vérifie la \textbf{matrice d'accès} des drones autorisés et calcule le \textbf{risque = score de détection $\times$ criticité de la zone}.
+\end{tcolorbox}
+\begin{tcolorbox}
+{\color{navy}\bfseries 3 · Décider et agir}\\
+Une \textbf{recommandation justifiée} s'affiche. L'opérateur clique sur «~Exécuter~»~: caméra, sirène ou projecteur réagissent, et l'accusé de réception revient dans le twin.
+\end{tcolorbox}
+\end{tcbraster}
+
+Le digital twin fait deux choses~: il \textbf{reflète le port en direct} (les capteurs le mettent à jour) et il \textbf{pilote le terrain} (les commandes partent de lui). En bonus, il permet de \textbf{simuler} des scénarios, par exemple une trajectoire de drone pour repérer les zones aveugles.
+
+% ---------------- 2. Problématique ----------------
+\section{Problématique}
+
+\begin{itemize}
+  \item Les drones grand public sont bon marché et faciles à piloter. Au-dessus d'un port, ils peuvent servir au repérage, à la contrebande ou gêner les opérations, notamment près des terminaux sensibles.
+  \item Les ports sont des \textbf{infrastructures critiques}~: céréales (approvisionnement alimentaire), énergie (GNL, hydrocarbures) et conteneurs (commerce extérieur).
+  \item Les ports utilisent \textbf{eux-mêmes des drones} (inspection, surveillance). Il faut donc distinguer un drone autorisé d'un drone intrus, et repérer un drone autorisé qui sort de sa zone.
+  \item Les systèmes anti-drone du marché sont coûteux et fermés. Et une même détection n'appelle pas la même réponse partout~: une sirène est utile sur un terminal GNL, mais dangereuse dans une gare passagers (risque de panique).
+\end{itemize}
+
+\begin{tcolorbox}[enhanced,colback=white,colframe=accent,borderline west={3pt}{0pt}{accent},boxrule=0.4pt,arc=2pt,left=8pt,top=3pt,bottom=3pt]
+\textbf{\color{accent}Question centrale~:} comment détecter de manière passive et à faible coût les drones non autorisés au-dessus d'un port, et transformer chaque détection en une décision adaptée à la zone concernée~?
+\end{tcolorbox}
+
+% ---------------- 3. Contexte ----------------
+\section{Contexte marocain~: des ports qui deviennent intelligents}
+
+\begin{itemize}
+  \item \textbf{Stratégie nationale.} La feuille de route \emph{Maroc IA 2030 / AI Made in Morocco}, lancée le 12 janvier 2026, vise d'ici 2030 100~milliards de DH de valeur ajoutée, 50\,000 emplois et 200\,000 talents formés. \textbf{Jazari Root} coordonne le réseau des instituts Jazari, dont le périmètre couvre l'IA, l'IoT, la robotique et la cybersécurité.
+  \item \textbf{Poids des ports.} Tanger Med, Jorf Lasfar et Casablanca concentrent près de 88~\% du trafic portuaire national (2025). D'après l'ANP, environ 60~\% des céréales du pays arrivent par Casablanca~; les ports ont reçu près de 12~millions de tonnes de céréales et dérivés de janvier à novembre 2025.
+  \item \textbf{Nador West Med.} Ouverture commerciale progressive à partir du 4\textsuperscript{e} trimestre 2026 (terminal à conteneurs Est), terminaux GNL et hydrocarbures annoncés pour 2027.
+  \item \textbf{Tanger Med, déjà engagé dans le digital twin et les drones.} PoC de digital twin du pont Houar pour la maintenance prédictive (juin 2024)~; appel d'offres pour une plateforme de drones autonomes destinée à la surveillance des installations et du périmètre maritime (octobre 2024)~; deux use cases de digital twin annoncés en décembre 2025~: les flux de camions de la zone SAS Export, et la surveillance structurelle des quais TC1 à TC3, qui intègre des inspections par drones et robots sous-marins.
+\end{itemize}
+
+\begin{tcolorbox}[enhanced,colback=soft,colframe=soft,arc=2pt,left=8pt,top=3pt,bottom=3pt]
+\textbf{\color{navy}Notre positionnement~:} les use cases publiés par Tanger Med portent sur les flux logistiques et l'état des ouvrages. PortGuard Twin propose une \textbf{couche complémentaire de sûreté aérienne passive}, locale, abordable et conforme au cadre marocain (loi 09-08, DNSSI).
+\end{tcolorbox}
+
+% ---------------- 4. Architecture ----------------
+\section{Architecture globale}
+
+\begin{center}
+\begin{tikzpicture}[
+  font=\scriptsize,
+  blk/.style={draw=navy,line width=0.6pt,rounded corners=3pt,fill=soft,align=left,inner sep=4pt,anchor=north west,minimum height=2.75cm},
+  aux/.style={draw=navy!45,dashed,rounded corners=3pt,fill=white,align=center,inner sep=3pt,font=\scriptsize},
+  arr/.style={-{Stealth[length=2.2mm]},line width=0.8pt,draw=navy},
+  ret/.style={-{Stealth[length=2.2mm]},line width=0.8pt,draw=alert,dashed},
+  sc/.style={circle,fill=accent,text=white,inner sep=1.2pt,font=\scriptsize\bfseries}
+]
+\node[blk,text width=4.1cm] (terrain) at (0,0) {%
+  {\footnotesize\bfseries\color{navy} Terrain simulé (Wokwi)}\\[1pt]
+  ESP32 + capteurs et actionneurs\\[3pt]
+  • Son + RF~: zones Z1, Z2, Z4\\
+  • Boutons Remote ID~: D1, D2, D3, inconnu\\
+  • Servo-caméra, sirène, projecteur, LED\\
+  • Score local + alarme de repli};
+\node[blk,text width=2.35cm] (mqtt) at (4.85,0) {%
+  {\footnotesize\bfseries\color{navy} Broker MQTT}\\[1pt]
+  HiveMQ\\[3pt]
+  • telemetry\\
+  • rid\\
+  • cmd / ack\\
+  • status (LWT)};
+\node[blk,text width=3.85cm] (moteur) at (8.05,0) {%
+  {\footnotesize\bfseries\color{navy} Moteur de décision}\\[1pt]
+  Node-RED ou FastAPI\\[3pt]
+  • Ami / violation / intrus\\
+  • Risque = score $\times$ criticité\\
+  • Recommandation justifiée\\
+  • Envoi des commandes};
+\node[blk,text width=4.25cm] (twin) at (12.75,0) {%
+  {\footnotesize\bfseries\color{navy} Digital twin (application web)}\\[1pt]
+  Carte SVG du port\\[3pt]
+  • 5 zones colorées en temps réel\\
+  • Nœuds capteurs et drones\\
+  • Panneau de recommandation\\
+  • Bouton «~Exécuter~» + statut};
+
+\node[aux,text width=4.0cm,above=0.5cm of terrain] (real) {Perspective~: maquette physique\\ESP32-S3 + micro I2S};
+\node[aux,text width=2.3cm,above=0.5cm of mqtt] (virt) {Nœuds virtuels (Python)\\zones Z3 et Z5};
+\node[aux,text width=3.8cm,above=0.5cm of moteur] (cfg) {port\_config.json\\zones, criticités, matrice d'accès};
+\node[aux,text width=4.1cm,above=0.5cm of twin] (op) {Opérateur (PC sûreté)\\voit, décide, valide};
+
+\draw[arr] (terrain.east) -- (mqtt.west);
+\draw[arr] (mqtt.east) -- (moteur.west);
+\draw[arr] (moteur.east) -- (twin.west);
+\draw[arr] (virt.south) -- (mqtt.north);
+\draw[arr] (cfg.south) -- (moteur.north);
+\draw[{Stealth[length=2.2mm]}-{Stealth[length=2.2mm]},line width=0.8pt,draw=navy] (op.south) -- (twin.north);
+\draw[navy!45,dashed,line width=0.6pt] (real.south) -- (terrain.north);
+
+\draw[ret] (twin.south) -- ++(0,-0.45) -| (terrain.south);
+\node[font=\scriptsize,text=alert,fill=white,inner sep=2pt] at ($(terrain.south)!0.5!(twin.south)+(0,-0.45)$) {Commande validée $\rightarrow$ MQTT (cmd) $\rightarrow$ exécution sur l'ESP32 $\rightarrow$ accusé de réception (ack)};
+
+\node[sc] at ($(terrain.north east)+(-0.2,-0.2)$) {1};
+\node[sc] at ($(terrain.east)!0.5!(mqtt.west)+(0,0.3)$) {2};
+\node[sc] at ($(moteur.north east)+(-0.2,-0.2)$) {3};
+\node[sc] at ($(twin.north east)+(-0.2,-0.2)$) {4};
+\node[sc] at ($(terrain.south)+(0.35,-0.45)$) {5};
+\end{tikzpicture}
+\end{center}
+
+\vspace{-4pt}
+\begin{minipage}[t]{0.40\linewidth}
+{\color{navy}\bfseries Fonctionnement en 5 étapes}
+\begin{enumerate}[label=\protect\stepc{\arabic*}]
+  \item \textbf{Acquisition}~: l'ESP32 lit le son et le RF de chaque zone, calcule un score local et déclenche une alarme sur place si le réseau tombe.
+  \item \textbf{Communication}~: télémétrie et Remote ID publiés sur MQTT.
+  \item \textbf{Décision}~: classification du drone, calcul du risque, recommandation.
+  \item \textbf{Supervision}~: le twin affiche la situation, l'opérateur valide.
+  \item \textbf{Commande}~: exécution dans Wokwi, accusé de réception affiché.
+\end{enumerate}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.575\linewidth}
+{\color{navy}\bfseries Zones représentées dans le twin}\\[-6pt]
+\begin{center}\footnotesize
+\begin{tabularx}{\linewidth}{@{}l c >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Zone} & \textbf{Criticité} & \textbf{Réponse recommandée}\\
+\midrule
+{\color{alert}\bfseries Z1} Terminal GNL / hydrocarbures & 0,95 & Automatique~: sirène, projecteur, caméra\\
+{\color{amberc}\bfseries Z2} Silos céréaliers & 0,9 & Alerte, vérification caméra, PC sûreté\\
+{\color{amberc}\bfseries Z3} Conteneurs et portiques & 0,6 & Alerte, suspension du levage\\
+{\color{amberc}\bfseries Z4} Gare passagers & 0,8 & Alerte discrète, \textbf{sans sirène}\\
+{\color{gray}\bfseries Z5} Base drones, PC sûreté & -- & Zone amie~: journaliser\\
+\bottomrule
+\end{tabularx}
+\end{center}
+\vspace{-6pt}
+{\color{navy}\bfseries Règle de classification}\\[-6pt]
+\begin{center}\footnotesize
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X l l@{}}
+\toprule
+\textbf{Drone détecté} & \textbf{Statut} & \textbf{Action}\\
+\midrule
+Drone du port, dans sa zone et son créneau & {\color{okblue}\bfseries Ami} & Journaliser\\
+Drone du port, hors de ses droits & {\color{amberc}\bfseries Violation} & Alerte, retour base\\
+Remote ID inconnu ou absent & {\color{alert}\bfseries Intrus} & Réponse de la zone\\
+\bottomrule
+\end{tabularx}
+\end{center}
+\end{minipage}
+
+\vspace{6pt}
+{\color{navy}\bfseries Plan du port tel qu'il apparaît dans le digital twin (exemple de situation)}
+
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize,
+  zone/.style={rounded corners=3pt,line width=0.6pt},
+  zt/.style={font=\footnotesize\bfseries,anchor=north west},
+  zs/.style={font=\scriptsize,anchor=north west,text=black!70},
+  nw/.style={circle,fill=navy,inner sep=0pt,minimum size=5pt},
+  nv/.style={circle,draw=navy,fill=white,line width=0.8pt,inner sep=0pt,minimum size=5pt}]
+\newcommand{\drone}[3]{%
+  \begin{scope}[shift={(#1)}]
+    \draw[#2,line width=1pt] (-0.22,-0.22)--(0.22,0.22) (-0.22,0.22)--(0.22,-0.22);
+    \foreach \p in {(-0.22,-0.22),(0.22,0.22),(-0.22,0.22),(0.22,-0.22)} \draw[#2,fill=white,line width=0.8pt] \p circle (0.09);
+    \node[anchor=west,text=#2,font=\scriptsize\bfseries] at (0.36,0) {#3};
+  \end{scope}}
+\fill[accent!8,rounded corners=3pt] (0,4.25) rectangle (17.5,4.95);
+\node[text=accent] at (8.75,4.6) {Mer \,·\, chenal d'accès des navires};
+\draw[zone,draw=alert,fill=alert!9] (0,2.35) rectangle (5.65,4.05);
+\node[zt,text=alert] at (0.12,3.95) {Z1 · Terminal GNL / hydrocarbures};
+\node[zs] at (0.12,3.6) {Criticité 0,95 · réponse automatique};
+\draw[zone,draw=amberc,fill=amberc!9] (5.92,2.35) rectangle (11.58,4.05);
+\node[zt,text=amberc!80!black] at (6.04,3.95) {Z2 · Silos céréaliers};
+\node[zs] at (6.04,3.6) {Criticité 0,9};
+\draw[zone,draw=amberc,fill=amberc!9] (11.85,2.35) rectangle (17.5,4.05);
+\node[zt,text=amberc!80!black] at (11.97,3.95) {Z3 · Conteneurs et portiques};
+\node[zs] at (11.97,3.6) {Criticité 0,6 · nœuds virtuels};
+\draw[zone,draw=amberc,fill=amberc!9] (0,0.4) rectangle (8.6,2.1);
+\node[zt,text=amberc!80!black] at (0.12,2.0) {Z4 · Gare passagers};
+\node[zs] at (0.12,1.65) {Criticité 0,8 · alerte discrète, sans sirène};
+\draw[zone,draw=gray,fill=gray!10] (8.9,0.4) rectangle (17.5,2.1);
+\node[zt,text=black!70] at (9.02,2.0) {Z5 · Base des drones du port et PC sûreté};
+\node[zs] at (9.02,1.65) {Zone amie · drones identifiés par Remote ID};
+\node[nw] at (4.9,2.65) {}; \node[nw] at (5.25,2.65) {};
+\node[nw] at (11.2,2.65) {};
+\node[nv] at (16.75,2.65) {}; \node[nv] at (17.1,2.65) {};
+\node[nw] at (8.2,0.7) {};
+\drone{1.0,2.85}{amberc}{D2 hors de ses droits~: violation}
+\drone{7.0,2.85}{alert}{Drone sans Remote ID~: intrus}
+\drone{12.9,2.85}{okblue}{D1 en mission~: ami}
+\drone{9.6,0.85}{okblue}{D3 au repos~: ami}
+\node[nw] at (0.15,0.05) {}; \node[anchor=west] at (0.3,0.05) {Nœud capteur simulé dans Wokwi};
+\node[nv] at (4.65,0.05) {}; \node[anchor=west] at (4.8,0.05) {Nœud virtuel (script Python)};
+\node[anchor=west,text=black!70] at (8.9,0.05) {Couleur du drone = statut calculé par le moteur de décision};
+\end{tikzpicture}
+\end{center}
+
+\vspace{2pt}
+{\color{navy}\bfseries Matrice d'accès des drones du port} {\footnotesize\color{black!65}(un drone absent de la matrice est toujours un intrus)}\\[-4pt]
+\begin{center}\footnotesize
+\newcommand{\ok}{{\color{okblue}$\checkmark$}}
+\newcommand{\no}{{\color{alert}$\times$}}
+\begin{tabular}{@{}l c c c c c@{}}
+\toprule
+\textbf{Drone du port} & \textbf{Z1 GNL} & \textbf{Z2 Silos} & \textbf{Z3 Conteneurs} & \textbf{Z4 Passagers} & \textbf{Z5 Base}\\
+\midrule
+D1 · inspection des quais & \no & \no & \ok & \no & \ok\\
+D2 · surveillance du périmètre & \no & \ok & \ok & \no & \ok\\
+D3 · inspection GNL & \ok\ (8\,h--10\,h) & \no & \no & \no & \ok\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\vfill
+{\color{navy!35}\rule{\linewidth}{0.4pt}}\\[-2pt]
+{\scriptsize\color{black!65}\textbf{Sources~:} Telquel, «~Maroc IA 2030~», 9 sept. 2026, et «~Jazari~», 12 oct. 2026 \,·\, Le360, trafic portuaire 2025, 7 févr. 2026 \,·\, ANP via L'Opinion/Allafrica, port de Casablanca, 27 juin 2026 \,·\, Le360 (Les Inspirations Éco), céréales, 4 déc. 2025 \,·\, Le Matin, calendrier Nador West Med, oct. 2026 \,·\, tangermed.ma, digital twin du pont Houar, 27 juin 2024, et use cases digital twin, 3 déc. 2025 \,·\, Médias24, plateforme de drones Tanger Med, 2 oct. 2024.}
+
+\end{document}

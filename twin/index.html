@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>PortGuard Twin — supervision</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; display: grid;
+           grid-template-columns: 2fr 1fr; grid-template-rows: 1fr auto; height: 100vh; }
+    #carte { grid-column: 1; border-right: 1px solid #ddd; padding: 12px; }
+    #decision { grid-column: 2; padding: 12px; }
+    #supervision { grid-column: 1 / 3; border-top: 1px solid #ddd; padding: 12px; }
+  </style>
+</head>
+<body>
+  <section id="carte">
+    <h2>Carte du port</h2>
+    <!-- TODO P4 : plan SVG des 5 zones, nœuds et drones -->
+  </section>
+
+  <section id="decision">
+    <h2>Aide à la décision</h2>
+    <!-- TODO P4 : recommandation, justification, bouton Exécuter, statut de l'ack -->
+  </section>
+
+  <section id="supervision">
+    <h2>Supervision</h2>
+    <!-- TODO P4 : état des nœuds, journal des événements, indicateurs -->
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>

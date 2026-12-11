@@ -1,0 +1,26 @@
+# Secrets : ne jamais commiter
+.env
+firmware/secrets.h
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Base de données locale du moteur
+*.db
+*.sqlite3
+
+# LaTeX (fichiers de compilation)
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+
+# Éditeurs et systèmes
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

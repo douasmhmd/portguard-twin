@@ -1,0 +1,54 @@
+{
+  "version": "0.1",
+  "regles": {
+    "seuil_detection": 0.4,
+    "seuil_intrus": 0.5,
+    "lectures_confirmation": 3,
+    "rid_validite_s": 5,
+    "ack_timeout_s": 3,
+    "heartbeat_s": 10,
+    "hors_ligne_apres_s": 30
+  },
+  "zones": {
+    "Z1": {
+      "nom": "Terminal GNL / hydrocarbures",
+      "criticite": 0.95,
+      "source": "esp01",
+      "servo_angle": 0,
+      "reponse": {"mode": "automatique", "actions": ["servo", "sirene", "projecteur"]}
+    },
+    "Z2": {
+      "nom": "Silos céréaliers",
+      "criticite": 0.9,
+      "source": "esp01",
+      "servo_angle": 90,
+      "reponse": {"mode": "validation", "actions": ["servo", "sirene", "projecteur"]}
+    },
+    "Z3": {
+      "nom": "Conteneurs et portiques",
+      "criticite": 0.6,
+      "source": "virt01",
+      "servo_angle": null,
+      "reponse": {"mode": "validation", "actions": ["alerte", "suspension_levage"]}
+    },
+    "Z4": {
+      "nom": "Gare passagers",
+      "criticite": 0.8,
+      "source": "esp01",
+      "servo_angle": 180,
+      "reponse": {"mode": "validation", "actions": ["servo", "led"], "sirene_interdite": true}
+    },
+    "Z5": {
+      "nom": "Base des drones du port et PC sûreté",
+      "criticite": 0.0,
+      "source": "virt01",
+      "servo_angle": null,
+      "reponse": {"mode": "journal", "actions": []}
+    }
+  },
+  "drones_autorises": {
+    "D1": {"mission": "Inspection des quais", "zones": ["Z3", "Z5"]},
+    "D2": {"mission": "Surveillance du périmètre", "zones": ["Z2", "Z3", "Z5"]},
+    "D3": {"mission": "Inspection GNL", "zones": ["Z1", "Z5"], "creneaux": {"Z1": ["08:00", "10:00"]}}
+  }
+}

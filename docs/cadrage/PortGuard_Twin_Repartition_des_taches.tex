@@ -1,0 +1,234 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[scaled=0.95]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage[a4paper,top=1.3cm,bottom=1.4cm,left=1.6cm,right=1.6cm]{geometry}
+\usepackage{xcolor}
+\usepackage{amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[most]{tcolorbox}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{array}
+
+\definecolor{navy}{RGB}{12,45,87}
+\definecolor{accent}{RGB}{24,95,165}
+\definecolor{alert}{RGB}{163,45,45}
+\definecolor{amberc}{RGB}{186,117,23}
+\definecolor{okblue}{RGB}{24,95,165}
+\definecolor{soft}{RGB}{241,245,250}
+\definecolor{p1c}{RGB}{83,74,183}
+\definecolor{p2c}{RGB}{15,110,86}
+\definecolor{p3c}{RGB}{24,95,165}
+\definecolor{p4c}{RGB}{153,60,29}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\renewcommand{\arraystretch}{1.15}
+
+\titleformat{\section}{\large\bfseries\color{navy}}{\thesection.}{0.5em}{}[\vspace{-4pt}{\color{navy!35}\rule{\linewidth}{0.6pt}}]
+\titlespacing*{\section}{0pt}{6pt}{3pt}
+
+\setlist[itemize]{leftmargin=1.1em,itemsep=1pt,topsep=1pt,parsep=0pt,label={\color{accent}\small$\blacktriangleright$}}
+\setlist[enumerate]{leftmargin=1.4em,itemsep=1pt,topsep=1pt,parsep=0pt}
+
+\newcommand{\lbl}[1]{{\color{navy}\bfseries #1}}
+
+% Boîte membre
+\newtcolorbox{membre}[2]{enhanced,colback=white,colframe=#1,boxrule=0.6pt,arc=3pt,
+  left=7pt,right=7pt,top=4pt,bottom=4pt,
+  title={\bfseries #2},coltitle=white,colbacktitle=#1,fonttitle=\normalsize,unbreakable,
+  before skip=6pt,after skip=4pt}
+
+\begin{document}
+
+% ---------------- En-tête ----------------
+\begin{tcolorbox}[colback=navy,colframe=navy,arc=4pt,boxsep=4pt,left=8pt,right=8pt,top=6pt,bottom=6pt]
+{\color{white!80!navy}\footnotesize Projet IoT \,·\, ESI Rabat \,·\, Décembre 2026 \,·\, Groupe XX}\\[3pt]
+{\color{white}\fontsize{20}{22}\selectfont\bfseries PortGuard Twin \,—\, Répartition des tâches}\\[3pt]
+{\color{white}\small Ce que chaque membre doit faire, ce qu'il doit savoir avant de commencer, et ce qu'il livre.}\\[3pt]
+{\color{white!80!navy}\footnotesize P1 \dots\ \,·\, P2 \dots\ \,·\, P3 \dots\ \,·\, P4 \dots \hfill À lire avec la note de cadrage}
+\end{tcolorbox}
+
+% ---------------- 1. Essentiel commun ----------------
+\section{L'essentiel à connaître (les 4 membres)}
+
+\textbf{Le projet en une phrase~:} Wokwi simule le système de détection passive sur le terrain, le digital twin reproduit en temps réel le port avec ses zones et ses drones, et la plateforme d'aide à la décision indique à l'opérateur l'action concrète à mener, puis l'envoie au terrain.
+
+\textbf{Architecture retenue~: tout sur site, sauf le broker.} Wokwi en ligne doit joindre un broker accessible sur internet~; tout le reste tourne sur le PC de démo, comme dans un vrai PC sûreté. Azure et Snowflake passent dans les perspectives.
+
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize,
+  b/.style={draw=navy,line width=0.6pt,rounded corners=3pt,fill=soft,align=center,inner sep=4pt,minimum height=1.05cm},
+  arr/.style={-{Stealth[length=2mm]},line width=0.7pt,draw=navy},
+  ret/.style={-{Stealth[length=2mm]},line width=0.7pt,draw=alert,dashed}]
+\node[b,text width=2.9cm] (w) {\textbf{Wokwi · ESP32}\\capteurs, actionneurs\\score local (P2)};
+\node[b,text width=2.6cm,right=0.75cm of w] (h) {\textbf{HiveMQ Cloud}\\broker MQTT, TLS\\(P3)};
+\node[b,text width=2.9cm,right=0.75cm of h] (m) {\textbf{Moteur FastAPI}\\décision + SQLite\\PC local (P3)};
+\node[b,text width=2.9cm,right=1.5cm of m] (t) {\textbf{Digital twin web}\\carte + Exécuter\\PC local (P4)};
+\node[draw=navy!45,dashed,rounded corners=3pt,align=center,inner sep=3pt,text width=2.6cm,above=0.35cm of h] (v) {Nœuds virtuels Python\\Z3, Z5 (P4)};
+\draw[arr] (w) -- (h); \draw[arr] (h) -- (m);
+\draw[{Stealth[length=2mm]}-{Stealth[length=2mm]},line width=0.7pt,draw=navy] (m) -- node[above,font=\scriptsize]{WebSocket} (t);
+\draw[arr] (v) -- (h);
+\draw[ret] (t.south) -- ++(0,-0.35) -| (w.south);
+\node[fill=white,inner sep=1.5pt,text=alert] at ($(w.south)!0.5!(t.south)+(0,-0.35)$) {Exécuter $\rightarrow$ cmd (MQTT) $\rightarrow$ ESP32 $\rightarrow$ ack};
+\end{tikzpicture}
+\end{center}
+
+\vspace{-2pt}
+\begin{minipage}[t]{0.53\linewidth}
+\lbl{Contrat MQTT (à figer le jour 1)}\\[-6pt]
+\begin{center}\scriptsize
+\begin{tabularx}{\linewidth}{@{}l l >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Topic} \texttt{portguard/\dots} & \textbf{Sens} & \textbf{Contenu (JSON)}\\
+\midrule
+\texttt{esp01/telemetry} & ESP32 $\rightarrow$ moteur & zone, son, rf, score\\
+\texttt{esp01/rid} & ESP32 $\rightarrow$ moteur & rid (D1, D2, D3, UNKNOWN), zone\\
+\texttt{esp01/status} & ESP32 $\rightarrow$ moteur & online / offline (LWT)\\
+\texttt{esp01/cmd} & moteur $\rightarrow$ ESP32 & id, zone, actions\\
+\texttt{esp01/ack} & ESP32 $\rightarrow$ moteur & id, ok\\
+\texttt{virt/telemetry} & virtuel $\rightarrow$ moteur & mêmes champs (Z3, Z5)\\
+\bottomrule
+\end{tabularx}
+\end{center}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.44\linewidth}
+\lbl{Règles communes (valeurs à ajuster le jour 1)}
+\begin{itemize}\small
+  \item Score $<$ 0,4~: rien (vert).
+  \item Remote ID autorisé dans cette zone~: \textbf{{\color{okblue}ami}}, journaliser.
+  \item Remote ID connu, hors de ses droits~: \textbf{{\color{amberc}violation}}.
+  \item Remote ID absent ou inconnu~: risque = score $\times$ criticité~; $\geq$ 0,5 \textbf{{\color{alert}intrus}}, sinon suspect (orange).
+  \item Changement d'état après 3 lectures consécutives.
+\end{itemize}
+\end{minipage}
+
+\vspace{2pt}
+\begin{minipage}[t]{0.53\linewidth}
+\lbl{Zones (fichier \texttt{port\_config.json})}\\[-6pt]
+\begin{center}\scriptsize
+\begin{tabularx}{\linewidth}{@{}l c >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Zone} & \textbf{Criticité} & \textbf{Réponse}\\
+\midrule
+Z1 Terminal GNL & 0,95 & Automatique~: sirène, projecteur, caméra\\
+Z2 Silos céréaliers & 0,9 & Alerte, caméra, PC sûreté\\
+Z3 Conteneurs (virtuel) & 0,6 & Alerte, suspension du levage\\
+Z4 Gare passagers & 0,8 & Alerte discrète, sans sirène\\
+Z5 Base drones (virtuel) & -- & Zone amie, journaliser\\
+\bottomrule
+\end{tabularx}
+\end{center}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.44\linewidth}
+\lbl{Matrice d'accès des drones du port}\\[-6pt]
+\begin{center}\scriptsize
+\newcommand{\ok}{{\color{okblue}$\checkmark$}}
+\newcommand{\no}{{\color{alert}$\times$}}
+\begin{tabular}{@{}l c c c c c@{}}
+\toprule
+ & \textbf{Z1} & \textbf{Z2} & \textbf{Z3} & \textbf{Z4} & \textbf{Z5}\\
+\midrule
+D1 inspection quais & \no & \no & \ok & \no & \ok\\
+D2 périmètre & \no & \ok & \ok & \no & \ok\\
+D3 inspection GNL & \ok\textsuperscript{*} & \no & \no & \no & \ok\\
+\bottomrule
+\end{tabular}\\[1pt]
+{\scriptsize * de 8\,h à 10\,h seulement}
+\end{center}
+\end{minipage}
+
+\begin{tcolorbox}[enhanced,colback=soft,colframe=soft,arc=2pt,left=8pt,top=2pt,bottom=2pt,before skip=4pt]
+\small\textbf{\color{navy}Règle d'or~:} aucun bonus tant que ce scénario ne marche pas de bout en bout~: \emph{intrus sur Z2 $\rightarrow$ zone rouge dans le twin $\rightarrow$ Exécuter $\rightarrow$ servo et sirène dans Wokwi $\rightarrow$ accusé de réception affiché.} \textbf{Outils communs~:} dépôt GitHub, Wokwi (ESP32 Arduino), HiveMQ Cloud (offre gratuite), Python 3, rapport sur Overleaf ou Word.
+\end{tcolorbox}
+
+% ---------------- 2. Membres ----------------
+\section{Tâches de chaque membre}
+
+\begin{membre}{p1c}{P1 \,—\, Chef de projet~: benchmark, conception, bilan}
+\lbl{À savoir avant de commencer~:} le sujet du prof et la note de cadrage. Références déjà choisies~: DroneShield SentryCiv (commercial, 2025), PRESERVE (recherche, 2024--2027), Embry-Riddle Acoustic Drone Detection (universitaire, 2025).
+
+\lbl{Tâches~:}
+\begin{itemize}
+  \item \textbf{Tâche 1~:} une fiche par référence (intitulé et concepts, porteurs, dates, budget, architecture, capteurs, réseau, services, résultats, limites), puis le tableau comparatif~: critères communs (coût, maturité, architecture, sécurité, ouverture) + 3 critères propres (passivité, menaces couvertes, localisation et identification).
+  \item \textbf{Tâche 2~:} besoin, bénéficiaires, valeur ajoutée, exigences mesurables, périmètre MVP, budget, planning. Justifier le choix «~sur site~» (souveraineté, loi 09-08~: documenter où vont les données, sans affirmer de conformité).
+  \item \textbf{Tâche 4~:} la matrice exigence $\rightarrow$ résultat attendu $\rightarrow$ observation $\rightarrow$ preuve, puis la conclusion et les perspectives (cloud Azure, Snowflake, triangulation, maquette).
+\end{itemize}
+\lbl{Livre~:} le rapport assemblé, le PPT, l'envoi à melhaloui@esi.ac.ma au plus tard 24~h avant, nomenclature \texttt{Groupe\_XX\_IoT\_SmartPort}. \quad \lbl{Reçoit~:} un chapitre et des preuves de chaque membre.
+\end{membre}
+
+\begin{membre}{p2c}{P2 \,—\, Embarqué~: ESP32 et Wokwi}
+\lbl{À savoir avant de commencer~:} avec le WiFi actif, seules les broches ADC1 (32 à 39) lisent l'analogique. Bibliothèques~: PubSubClient + WiFiClientSecure (TLS), Adafruit NeoPixel, ESP32Servo, Adafruit SSD1306, Preferences (NVS). Identifiants HiveMQ fournis par P3.
+
+\lbl{Câblage~:} son/RF Z1 = 34/35, Z2 = 32/33, Z4 = 36/39 \,·\, boutons RID D1/D2/D3/inconnu = 25/26/27/14 \,·\, NeoPixel 16 \,·\, buzzer 17 \,·\, servo 18 (Z1 0°, Z2 90°, Z4 180°) \,·\, relais projecteur 19 \,·\, OLED 21/22.
+
+\lbl{Tâches~:}
+\begin{itemize}
+  \item Le \texttt{diagram.json} et le firmware~: lecture, score local, hystérésis, publication sur changement + signal de vie toutes les 10~s, message Remote ID, LWT.
+  \item Réception d'une commande~: vérifier (JSON valide, zone connue, action autorisée), exécuter, renvoyer l'\texttt{ack}.
+  \item Alarme locale si le broker est injoignable~; état et seuils sauvegardés en NVS~; affichage OLED.
+\end{itemize}
+\lbl{Tests~:} perte réseau, redémarrage, commande invalide côté ESP32, donnée incohérente côté capteur. \quad \lbl{Livre~:} le lien Wokwi, la capture du schéma, le code commenté, les preuves. \quad \lbl{Bonus~:} maquette physique.
+\end{membre}
+
+\begin{membre}{p3c}{P3 \,—\, Moteur de décision, réseau et sécurité}
+\lbl{À savoir avant de commencer~:} Python, FastAPI, paho-mqtt, WebSocket, SQLite. Créer le cluster HiveMQ Cloud gratuit (TLS, port 8883) avec un identifiant par client~: \texttt{esp01}, \texttt{moteur}, \texttt{virt}.
+
+\lbl{Tâches~:}
+\begin{itemize}
+  \item \textbf{Jour 1~:} rédiger \texttt{contrat\_mqtt.md} et \texttt{port\_config.json} (zones, criticités, réponses, matrice d'accès, angles du servo), puis les distribuer.
+  \item Le moteur~: abonnement aux topics, état de chaque zone, classification ami / violation / intrus, risque, recommandation avec sa justification, envoi au twin par WebSocket.
+  \item «~Exécuter~» reçu du twin $\rightarrow$ \texttt{cmd} avec un identifiant $\rightarrow$ attente de l'\texttt{ack} (échec affiché après 3~s). Journal SQLite des événements, commandes et accusés de réception.
+  \item Sécurité~: identifiants, validation des commandes et des données côté moteur, aucune donnée personnelle stockée inutilement.
+\end{itemize}
+\lbl{Tests~:} commande invalide et donnée incohérente côté moteur, cas ami, violation et intrus. \quad \lbl{Livre~:} le code, le chapitre architecture logicielle, données et sécurité. \quad \lbl{Fournit~:} les identifiants à P2 et P4, le flux WebSocket à P4.
+\end{membre}
+
+\begin{membre}{p4c}{P4 \,—\, Digital twin, démo et tests de bout en bout}
+\lbl{À savoir avant de commencer~:} HTML/JS, SVG, WebSocket, Python paho-mqtt. Le plan des 5 zones est en page 2 de la note de cadrage. Commencer \textbf{tout de suite} avec de faux messages, sans attendre P2 et P3.
+
+\lbl{Tâches~:}
+\begin{itemize}
+  \item La page du twin~: plan SVG des 5 zones colorées, nœuds (et état hors ligne), drones bleu / orange / rouge, panneau de recommandation avec justification, bouton «~Exécuter~», statut de l'accusé de réception, journal des événements.
+  \item Le script des nœuds virtuels~: Z3 et les drones de Z5 (D3 au repos, D1 en mission), au format du contrat.
+  \item Les 3 scénarios de démo (ami, violation, intrus) et la vidéo de secours.
+\end{itemize}
+\lbl{Tests~:} test nominal de bout en bout (zone rouge en moins de 2~s, puis commande, puis accusé de réception)~; coordination des tests de bout en bout et collecte des preuves horodatées. \quad \lbl{Livre~:} le chapitre twin et tests, la vidéo. \quad \lbl{Bonus~:} simulation de trajectoire, criticité selon l'activité du port.
+\end{membre}
+
+% ---------------- 3. Planning ----------------
+\section{Planning et présentation}
+
+\begin{minipage}[t]{0.56\linewidth}
+\vspace{0pt}\small
+\begin{enumerate}[topsep=0pt]
+  \item \textbf{Jour 1, tous ensemble (2~h)~:} contrat MQTT, \texttt{port\_config.json}, seuils, scénarios. \hfill \_\_/\_\_
+  \item \textbf{Construction en parallèle~:} chacun son bloc. \hfill \_\_/\_\_
+  \item \textbf{Jalon d'intégration~:} le scénario de la règle d'or marche. \hfill \_\_/\_\_
+  \item \textbf{Bonus}, seulement si le jalon 3 est atteint. \hfill \_\_/\_\_
+  \item \textbf{Tests, preuves, rapport et PPT.} \hfill \_\_/\_\_
+  \item \textbf{Envoi du PPT} au plus tard 24~h avant. \hfill \_\_/\_\_
+\end{enumerate}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.40\linewidth}
+\vspace{0pt}\centering\small
+\begin{tabular}{@{}l l r@{}}
+\toprule
+\textbf{Qui} & \textbf{Partie} & \textbf{Durée}\\
+\midrule
+P1 & Contexte, benchmark, besoin & 4 min\\
+P2 & Terrain et Wokwi & 3 min\\
+P3 & Décision et sécurité & 3 min\\
+P4 & Démo du twin et tests & 4 min\\
+P1 & Conclusion & 1 min\\
+\bottomrule
+\end{tabular}
+\end{minipage}
+
+\end{document}
