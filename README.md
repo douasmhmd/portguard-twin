@@ -2,7 +2,7 @@
 
 **Digital twin de supervision en temps réel et plateforme d'aide à la décision pour la détection passive de drones dans les futurs ports intelligents marocains.**
 
-Projet IoT · ESI Rabat · Groupe XX · 2026-2027
+Projet IoT · 2026-2027
 
 > Wokwi simule le système de détection passive sur le terrain, le digital twin reproduit en temps réel le port avec ses zones et ses drones, et la plateforme d'aide à la décision indique à l'opérateur l'action concrète à mener, puis l'envoie au terrain.
 
