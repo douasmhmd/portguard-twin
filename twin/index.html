@@ -35,7 +35,10 @@
     .etat-ROUGE  .zone-fond { fill: rgba(217,68,58,.30);  stroke: var(--rouge); stroke-width: 4; animation: contour-alerte 1s ease-in-out infinite; }
     @keyframes contour-alerte { 0%, 100% { stroke-opacity: 1; } 50% { stroke-opacity: .3; } }
     .zone-nom { fill: var(--texte); font-size: 17px; font-weight: 600; }
-    .zone.figee { opacity: .5; }
+    /* Capteur hors ligne : on estompe le fond et les drones, mais le texte reste lisible */
+    .zone.figee .zone-fond { fill-opacity: .35; stroke-dasharray: 8 6; animation: none; }
+    .zone.figee .drones { opacity: .45; }
+    .zone.figee .zone-statut, .zone.figee .zone-mesure { fill: #e6edf3; }
     .zone-info { fill: #c4d0dd; font-size: 13px; }
     .zone-mesure { fill: #c4d0dd; font-size: 12px; font-variant-numeric: tabular-nums; }
     .zone-statut { font-size: 14px; font-weight: 600; fill: #8be3ad; }

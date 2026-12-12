@@ -92,12 +92,12 @@ function afficherZones(etat) {
     const texte = s.risque > 0 ? `${libelle} · risque ${pourcent(s.risque)}` : libelle;
     const figee = horsLigne(etat, zone);
     groupe.classList.toggle("figee", figee);
-    $(`statut-${zone}`).textContent = (s.couleur === "ROUGE" ? `⚠ ${texte}` : texte) + (figee ? " · capteur hors ligne" : "");
-    // Valeurs des capteurs : affichées seulement si le moteur les envoie (champ optionnel « mesures »).
+    $(`statut-${zone}`).textContent = (s.couleur === "ROUGE" ? `⚠ ${texte}` : texte) + (figee ? " (donnée figée)" : "");
+    // Ligne du dessous : capteur hors ligne, sinon valeurs des capteurs si le moteur les envoie (champ optionnel « mesures »).
     const m = (etat.mesures || {})[zone];
-    $(`mesure-${zone}`).textContent = m
-      ? `Son ${pourcent(m.son)} · RF ${pourcent(m.rf)} · score ${String(m.score).replace(".", ",")}`
-      : "";
+    $(`mesure-${zone}`).textContent = figee
+      ? `Capteur ${NOEUD_DE_ZONE[zone]} hors ligne : dernier état connu`
+      : m ? `Son ${pourcent(m.son)} · RF ${pourcent(m.rf)} · score ${String(m.score).replace(".", ",")}` : "";
   }
 }
 

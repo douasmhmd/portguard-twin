@@ -23,3 +23,4 @@ Captures dans `tests/preuves/`, toutes faites avec le **faux ESP32** (avant l'in
 - `prealable_T3_violation_D6_Z1_suspect_Z5.png`
 - `prealable_T6_T8_echec_ack_Z4_sans_sirene_virt01_hors_ligne.png`
 - `prealable_T8_esp01_hors_ligne_zones_figees.png` (LWT de `esp01` après une coupure brutale)
+- `prealable_T8b_commande_pendant_coupure_echec.png` (clic sur Exécuter pendant la coupure : commande C1 envoyée, échec affiché après 3 s, bouton « Réessayer »)
