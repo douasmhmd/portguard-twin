@@ -27,19 +27,25 @@ const ACTIONS = {
 };
 const STATUTS = { calme: "Calme", ami: "Drone ami", violation: "Violation d'accès", suspect: "Suspect", intrus: "Intrus" };
 const COULEUR_DU_STATUT = { calme: "VERT", ami: "BLEU", violation: "ORANGE", suspect: "ORANGE", intrus: "ROUGE" };
-const COULEURS_CSS = { BLEU: "var(--bleu)", ORANGE: "var(--orange)", ROUGE: "var(--rouge)", VERT: "var(--vert)" };
+// Couleur de l'icône du drone, et couleur plus claire de son étiquette (lisible sur le fond coloré de la zone).
+const COULEURS_CSS = { BLEU: "#6aa9f0", ORANGE: "var(--orange)", ROUGE: "var(--rouge)", VERT: "var(--vert)" };
+const COULEURS_ETIQUETTE = { BLEU: "#bcd9fb", ORANGE: "#ffd9a0", ROUGE: "#ffbdb7", VERT: "#b4f2cc" };
 const COULEUR_EVENEMENT = {
   INTRUS: "ROUGE", ACK_ECHEC: "ROUGE", NOEUD_HORS_LIGNE: "ROUGE", VIOLATION: "ORANGE", SUSPECT: "ORANGE",
   RECOMMANDATION: "ORANGE", DRONE_AMI: "BLEU", COMMANDE_ENVOYEE: "BLEU", ACK_OK: "VERT",
   NOEUD_EN_LIGNE: "VERT", INCIDENT_CLOS: "VERT",
 };
 const NOEUDS = { esp01: "ESP32 Wokwi · Z1, Z2, Z4", virt01: "Nœuds virtuels · Z3, Z5" };
+// Capteur de chaque zone (champ « source » de port_config.json), pour l'affichage seulement.
+const NOEUD_DE_ZONE = { Z1: "esp01", Z2: "esp01", Z4: "esp01", Z3: "virt01", Z5: "virt01" };
+const horsLigne = (etat, zone) => (etat.noeuds || {})[NOEUD_DE_ZONE[zone]] === "offline";
 
 let ws = null;
 let modeExemple = false;
 let dernierEtat = null;
 let recuA = 0;                       // heure locale de réception du dernier état
 let delaiReconnexion = 1000;
+const depuis = {};                  // zone -> {couleur, ts} : depuis quand la zone est dans son état
 const recosVues = new Map();         // id -> recommandation (pour décrire les commandes après exécution)
 
 // ------------------------------------------------------------------ petits outils DOM
@@ -61,6 +67,13 @@ function svg(tag, attributs) {
 const pourcent = (r) => `${Math.round((r || 0) * 100)} %`;
 const heure = (ts) => new Date(ts * 1000).toLocaleTimeString("fr-FR");
 function vider(noeud) { while (noeud.firstChild) noeud.removeChild(noeud.firstChild); }
+// Écrit la première variante qui tient dans la largeur de la zone (évite qu'un texte déborde sur la zone voisine).
+function ajusterTexte(texteSvg, variantes, largeurMax) {
+  for (const v of variantes) {
+    texteSvg.textContent = v;
+    if (!v || texteSvg.getComputedTextLength() <= largeurMax) return;
+  }
+}
 
 // ------------------------------------------------------------------ affichage de l'état
 
@@ -86,12 +99,26 @@ function afficherZones(etat) {
     groupe.classList.remove("etat-VERT", "etat-BLEU", "etat-ORANGE", "etat-ROUGE");
     groupe.classList.add(`etat-${s.couleur}`);
     const libelle = STATUTS[s.statut] || s.statut;
-    $(`statut-${zone}`).textContent = s.risque > 0 ? `${libelle} · risque ${pourcent(s.risque)}` : libelle;
+    const texte = s.risque > 0 ? `${libelle} · risque ${pourcent(s.risque)}` : libelle;
+    const figee = horsLigne(etat, zone);
+    groupe.classList.toggle("figee", figee);
+    $(`statut-${zone}`).textContent = (s.couleur === "ROUGE" ? `⚠ ${texte}` : texte) + (figee ? " (donnée figée)" : "");
+    // Ligne du dessous : capteur hors ligne, sinon valeurs des capteurs si le moteur les envoie (champ optionnel « mesures »).
+    const m = (etat.mesures || {})[zone];
+    // Dimension temporelle : heure du dernier changement d'état de la zone (horloge du moteur).
+    if (!depuis[zone] || depuis[zone].couleur !== s.couleur) depuis[zone] = { couleur: s.couleur, ts: etat.ts };
+    const quand = s.couleur !== "VERT" ? `depuis ${heure(depuis[zone].ts)}` : "";
+    const principal = figee
+      ? `Capteur ${NOEUD_DE_ZONE[zone]} hors ligne : dernier état connu`
+      : m ? `Son ${pourcent(m.son)} · RF ${pourcent(m.rf)} · score ${String(m.score).replace(".", ",")}` : "";
+    const largeur = Number(groupe.querySelector(".zone-fond").getAttribute("width")) - 32;
+    ajusterTexte($(`mesure-${zone}`), [[principal, quand].filter(Boolean).join(" · "), principal || quand], largeur);
   }
 }
 
-function dessinerDrone(groupe, x, y, couleur, etiquette, alerte) {
-  const g = svg("g", { transform: `translate(${x} ${y})` });
+function dessinerDrone(groupe, x, y, couleur, couleurTexte, etiquette, alerte, discret) {
+  // Les drones amis restent visibles mais discrets : l'œil va d'abord à l'intrus.
+  const g = svg("g", { transform: `translate(${x} ${y})${discret ? " scale(0.85)" : ""}`, opacity: discret ? 0.9 : 1 });
   if (alerte) g.appendChild(svg("circle", { class: "halo", cx: 0, cy: 0, r: 22, stroke: couleur }));
   g.appendChild(svg("line", { x1: -15, y1: -15, x2: 15, y2: 15, stroke: couleur, "stroke-width": 3 }));
   g.appendChild(svg("line", { x1: -15, y1: 15, x2: 15, y2: -15, stroke: couleur, "stroke-width": 3 }));
@@ -99,7 +126,7 @@ function dessinerDrone(groupe, x, y, couleur, etiquette, alerte) {
     g.appendChild(svg("circle", { cx: dx, cy: dy, r: 7, fill: "var(--fond)", stroke: couleur, "stroke-width": 2.5 }));
   }
   g.appendChild(svg("circle", { cx: 0, cy: 0, r: 5, fill: couleur }));
-  const t = svg("text", { class: "drone-etiquette", x: 0, y: 36, fill: couleur });
+  const t = svg("text", { class: "drone-etiquette", x: 0, y: 46, fill: couleurTexte });
   t.textContent = etiquette;
   g.appendChild(t);
   groupe.appendChild(g);
@@ -118,8 +145,9 @@ function afficherDrones(etat) {
     const h = Number(fond.getAttribute("height"));
     (parZone[zone] || []).forEach((d, i) => {
       const couleur = COULEURS_CSS[COULEUR_DU_STATUT[d.statut]] || "var(--doux)";
+      const couleurTexte = COULEURS_ETIQUETTE[COULEUR_DU_STATUT[d.statut]] || "var(--texte)";
       const etiquette = d.id ? `${d.id} · ${STATUTS[d.statut] || d.statut}` : `Sans Remote ID · ${STATUTS[d.statut] || d.statut}`;
-      dessinerDrone(groupe, x0 + 95 + i * 150, y0 + h - 78, couleur, etiquette, d.statut === "intrus");
+      dessinerDrone(groupe, x0 + 95 + i * 150, y0 + h - 80, couleur, couleurTexte, etiquette, d.statut === "intrus", d.statut === "ami");
     });
   }
 }
@@ -179,6 +207,7 @@ function afficherRecommandations(etat) {
     barre.style.width = pourcent(Math.min(reco.risque || 0, 1)).replace(" ", "");
     jauge.appendChild(barre);
     carte.appendChild(jauge);
+    carte.appendChild(el("div", "methode", "Risque = score de détection (son + RF) × criticité de la zone"));
     carte.appendChild(el("p", "justification", reco.justification || ""));
 
     const actions = el("ul", "actions");
@@ -200,6 +229,9 @@ function afficherRecommandations(etat) {
       bouton.type = "button";
       bouton.addEventListener("click", () => executer(reco.id, bouton, pied));
       pied.appendChild(bouton);
+      if (horsLigne(etat, reco.zone)) {
+        pied.appendChild(el("span", "note", "Capteur hors ligne : données figées, la commande risque d'échouer."));
+      }
       if (commande && commande.statut === "echec") {
         pied.appendChild(el("span", "badge ROUGE", `Échec de ${commande.id} (voir le journal)`));
       } else if (reco.mode === "automatique") {
@@ -236,9 +268,16 @@ function afficherCommandes(etat) {
 }
 
 function afficherIndicateurs(etat) {
-  const zones = Object.values(etat.zones || {});
-  $("ind-alerte").textContent = zones.filter((z) => z.couleur === "ORANGE" || z.couleur === "ROUGE").length;
+  const enAlerte = Object.entries(etat.zones || {}).filter(([, z]) => z.couleur === "ORANGE" || z.couleur === "ROUGE");
+  const zonesAvecReco = new Set((etat.recommandations || []).map((r) => r.zone));
+  const traitees = enAlerte.filter(([zone]) => !zonesAvecReco.has(zone)).length;
+  $("ind-alerte").textContent = enAlerte.length;
+  $("ind-alerte-detail").textContent = traitees ? `(dont ${traitees} traitée${traitees > 1 ? "s" : ""})` : "";
   $("ind-recos").textContent = (etat.recommandations || []).length;
+  const noeuds = Object.values(etat.noeuds || {});
+  $("ind-capteurs").textContent = noeuds.length ? `${noeuds.filter((n) => n === "online").length}/${noeuds.length}` : "–";
+  $("ind-echecs").textContent = (etat.commandes || []).filter((c) => c.statut === "echec").length;
+  $("ind-amis").textContent = (etat.drones || []).filter((d) => d.statut === "ami").length;
   const delais = (etat.commandes || []).filter((c) => c.statut === "executee" && c.delai_ms > 0).map((c) => c.delai_ms);
   $("ind-delai").textContent = delais.length ? `${Math.round(delais.reduce((a, b) => a + b, 0) / delais.length)} ms` : "–";
 }
