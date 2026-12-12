@@ -25,5 +25,5 @@ venv/
 .DS_Store
 Thumbs.db
 
-# Archives téléchargées
+# Archives telechargees (zip)
 *.zip
