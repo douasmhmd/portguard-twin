@@ -58,7 +58,9 @@ Envoyée quand le niveau local change (après 3 lectures de confirmation), plus 
 ```
 
 - Seules les actions **physiques** sont envoyées : `servo`, `sirene`, `projecteur`, `led`, `stop`. Les actions opérateur (`alerte_pc`, `retour_base`…) restent dans le moteur et le twin.
-- `zone` : `Z1`, `Z2` ou `Z4`.
+- `zone` : `Z1`, `Z2` ou `Z4`. C'est la **zone visée par le servo** : quand plusieurs zones sont en alerte, le moteur vise celle au risque le plus élevé (backbone, section 6). La sirène et le projecteur ne dépendent pas de la zone.
+- Le moteur n'envoie jamais une action interdite dans la zone visée (par exemple pas de `sirene` quand la zone est Z4).
+- Le moteur ne met **jamais une commande en file d'attente** : si le broker est injoignable, la commande est marquée en échec et l'opérateur réessaie. Une commande qui arrive de la file est donc toujours récente.
 - Règles de rejet : [`backbone.md`, section 8](backbone.md#8-validation-des-données-et-des-commandes).
 
 ### Accusé de réception
@@ -68,7 +70,14 @@ Envoyée quand le niveau local change (après 3 lectures de confirmation), plus 
 {"id": "C3", "ok": false, "detail": "zone inconnue", "ts": 1765480020}
 ```
 
-Sans `ack` après 3 s, le moteur marque la commande en échec.
+Sans `ack` après 3 s, le moteur marque la commande en échec. Un `ack` tardif `ok: true` est tout de même accepté (la commande passe à exécutée). Le moteur ignore un `ack` en double.
+
+### Règles de réception côté moteur
+
+- Le champ `node` doit être celui du topic (`esp01` pour `portguard/esp01/...`, `virt01` pour `portguard/virt/...`), et la zone doit appartenir à ce nœud (`port_config.json`).
+- Le champ `ts` est informatif : le moteur date les messages à leur **réception**. Une source dont l'horloge est fausse ne perturbe donc ni les délais ni le « capteur figé ».
+- Un message de plus de 2 Ko, qui n'est pas un objet JSON, ou qui contient un nombre non fini est rejeté (`DONNEE_REJETEE`).
+- Pour garder un drone présent, la source republie son Remote ID toutes les 3 s (il expire après 5 s).
 
 ## 2. WebSocket (moteur ↔ digital twin, en local)
 
@@ -82,3 +91,4 @@ Le twin envoie un seul type de message : `{"type": "executer", "reco_id": "R1"}`
 |---|---|---|---|
 | v0.1 | 11/12/2026 | Proposition initiale | |
 | v0.2 | 11/12/2026 | Flotte D1 à D7, boutons B1 à B4, actions physiques seulement, renvoi au backbone | |
+| v0.3 (proposition P3) | 11/12/2026 | Précisions issues du codage du moteur : sens de `zone` dans `cmd`, pas de file d'attente des commandes, `ack` tardif et doublon, règles de réception. Aucun champ ajouté ni retiré. | à valider par P2 et P4 |
