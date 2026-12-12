@@ -1,0 +1,218 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[scaled=0.95]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage[a4paper,top=2cm,bottom=2cm,left=2.2cm,right=2.2cm]{geometry}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{navy}{RGB}{12,45,87}
+\definecolor{accent}{RGB}{24,95,165}
+\definecolor{soft}{RGB}{241,245,250}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlength{\emergencystretch}{3em}
+\renewcommand{\arraystretch}{1.2}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\lhead{\footnotesize\color{navy}PortGuard Twin \,·\, Projet IoT \,·\, ESI Rabat}
+\rhead{\footnotesize\color{navy}Architecture logicielle, données et sécurité}
+\cfoot{\footnotesize\thepage}
+
+\titleformat{\section}{\Large\bfseries\color{navy}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\large\bfseries\color{accent}}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+
+\setlist[itemize]{leftmargin=1.3em,itemsep=2pt,topsep=2pt,parsep=0pt}
+\setlist[enumerate]{leftmargin=1.5em,itemsep=2pt,topsep=2pt,parsep=0pt}
+
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+
+{\color{navy}\fontsize{22}{26}\selectfont\bfseries Architecture logicielle, données et sécurité}\\[2pt]
+{\color{accent}\large Moteur de décision de PortGuard Twin}\\[2pt]
+{\footnotesize Chapitre rédigé par P3 (Ziyad Khribach) \,·\, version du 11/12/2026 \,·\, à relire avec \code{docs/backbone.md}}
+\vspace{4pt}\hrule\vspace{6pt}
+
+\section{Architecture logicielle}
+
+\subsection{Choix techniques}
+
+Le moteur est un seul programme Python qui tourne sur le PC de démo, comme dans un vrai PC sûreté. Il regroupe quatre rôles : recevoir les mesures du terrain par MQTT, décider, parler au digital twin par WebSocket, et garder une trace dans une base SQLite.
+
+\begin{itemize}
+  \item \textbf{FastAPI + uvicorn} : un serveur asynchrone qui sert aussi la page du twin, donc une seule commande à lancer.
+  \item \textbf{paho-mqtt 2} : client MQTT avec TLS vers le broker HiveMQ Cloud (port 8883).
+  \item \textbf{SQLite} : base locale sans serveur, suffisante pour un journal d'audit et facile à montrer dans la démonstration.
+  \item \textbf{Un noyau sans réseau} : \code{decision.py} et \code{moteur.py} ne touchent ni au broker ni à l'horloge système (ils reçoivent une fonction de publication et une horloge). On les teste donc sans réseau, avec une fausse horloge.
+\end{itemize}
+
+\begin{center}
+\begin{tikzpicture}[
+  bloc/.style={draw=navy,fill=soft,rounded corners=3pt,minimum height=1cm,minimum width=2.7cm,align=center,font=\footnotesize},
+  noyau/.style={draw=accent,fill=accent!12,rounded corners=3pt,minimum height=1cm,minimum width=2.7cm,align=center,font=\footnotesize},
+  fl/.style={-{Stealth[length=2mm]},thick,color=navy}]
+  \node[bloc] (mqtt) {Client MQTT\\\code{mqtt_client.py}};
+  \node[noyau,right=1.3cm of mqtt] (moteur) {Moteur\\\code{moteur.py}};
+  \node[bloc,right=1.3cm of moteur] (ws) {WebSocket\\\code{main.py}};
+  \node[noyau,above=0.7cm of moteur] (dec) {Décision\\\code{decision.py}};
+  \node[noyau,below=0.7cm of moteur] (val) {Validation\\\code{validation.py}};
+  \node[bloc,left=1.3cm of val] (jr) {Journal SQLite\\\code{journal.py}};
+  \node[font=\scriptsize,color=navy,left=0.1cm of mqtt,align=right] {HiveMQ\\Cloud};
+  \node[font=\scriptsize,color=navy,right=0.1cm of ws,align=left] {Digital\\twin};
+  \draw[fl,<->] (mqtt) -- (moteur);
+  \draw[fl,<->] (moteur) -- (ws);
+  \draw[fl] (moteur) -- (dec);
+  \draw[fl] (val) -- (moteur);
+  \draw[fl] (moteur) -- (jr);
+\end{tikzpicture}
+\end{center}
+
+\subsection{Modules}
+
+\begin{tabularx}{\linewidth}{@{}l Y@{}}
+\toprule
+\textbf{Fichier} & \textbf{Rôle} \\
+\midrule
+\code{decision.py} & \code{decider(entree, config)} : table de décision R1 à R5, fonction pure, aucune valeur métier en dur \\
+\code{moteur.py} & État des zones, Remote ID valides, incidents, recommandations, commandes, accusés, message d'état \\
+\code{validation.py} & Contrôle de chaque message reçu, détection du capteur figé \\
+\code{journal.py} & Écriture SQLite (événements, commandes, accusés), assainissement des textes \\
+\code{mqtt_client.py} & Connexion TLS, abonnements du contrat, publication des commandes \\
+\code{configuration.py} & Lecture de \code{port_config.json} et refus de démarrer si elle est incohérente \\
+\code{main.py} & Assemblage, WebSocket \code{/ws}, page du twin, temporisateur (deux fois par seconde) \\
+\bottomrule
+\end{tabularx}
+
+\subsection{Le parcours d'un message}
+
+\begin{enumerate}
+  \item Le message MQTT arrive sur un topic du contrat. Un topic hors contrat est ignoré.
+  \item \textbf{Validation} (section~\ref{sec:securite}) : si elle échoue, l'événement \code{DONNEE_REJETEE} est journalisé et l'état ne change pas.
+  \item Le moteur met à jour la mesure de la zone ou son Remote~ID (valable 5~s) puis recalcule \textbf{toutes les zones}.
+  \item Pour chaque zone, \code{decider()} est appelée une fois par Remote~ID valide (ou une fois sans Remote~ID). La sortie la plus grave donne la couleur de la zone (ROUGE $>$ ORANGE $>$ BLEU $>$ VERT), et chaque drone garde son propre statut.
+  \item Si la zone est ORANGE ou ROUGE, un \textbf{incident} s'ouvre et une \textbf{recommandation} justifiée est créée. En mode \code{automatique} (Z1, intrus), la commande part sans clic.
+  \item Si l'état complet a changé, il est envoyé au twin par WebSocket. Sinon, rien n'est envoyé.
+\end{enumerate}
+
+\subsection{La décision}
+
+\begin{tabularx}{\linewidth}{@{}l Y l@{}}
+\toprule
+\textbf{Règle} & \textbf{Condition (la première qui s'applique gagne)} & \textbf{Statut} \\
+\midrule
+R1 & Score sous le seuil de détection (ou absent) et pas de Remote~ID & calme \\
+R2 & Remote~ID de la flotte, zone autorisée, créneau respecté & ami \\
+R3 & Remote~ID de la flotte, zone interdite ou hors créneau & violation \\
+R4 & Sinon, risque $\geq$ seuil d'intrus & intrus \\
+R5 & Sinon & suspect \\
+\bottomrule
+\end{tabularx}
+
+Le risque vaut \emph{score $\times$ criticité}. Il est arrondi à deux décimales \emph{avant} la comparaison au seuil, avec le type \code{Decimal} : en flottant, $0{,}6 \times 0{,}95$ donne $0{,}5700000000000001$ et $0{,}55 \times 0{,}9$ donne $0{,}495$, alors que la règle métier attend $0{,}57$ et $0{,}50$. Les seuils, criticités, réponses par zone, droits d'accès et créneaux viennent tous de \code{port_config.json} : des tests changent la configuration et vérifient que la décision suit. Un Remote~ID hors de la flotte est traité par prudence comme inconnu. Un créneau qui passe minuit est géré.
+
+\subsection{Incidents et commandes}
+
+Un incident s'ouvre quand une zone passe en ORANGE ou ROUGE et se clôt quand elle revient en VERT ou BLEU. Si la situation change (par exemple suspect puis intrus), l'ancienne recommandation est remplacée dans le même incident. Si seul le risque varie, la recommandation est mise à jour sans bruit.
+
+Au clic sur « Exécuter » :
+\begin{itemize}
+  \item seules les actions \emph{physiques} (\code{servo}, \code{sirene}, \code{projecteur}, \code{led}, \code{stop}) partent vers l'ESP32 ; \code{alerte_pc} ou \code{retour_base} restent chez l'opérateur ;
+  \item le servo vise la zone en alerte au \textbf{risque le plus élevé} ; une action interdite dans la zone visée n'est jamais envoyée (pas de sirène vers Z4) ;
+  \item un double clic ne crée qu'une commande ; l'accusé de réception passe la commande en exécutée, ou en échec s'il est négatif ou absent après 3~s ; un nouvel essai est possible depuis la même recommandation ;
+  \item le broker injoignable donne un échec immédiat : \textbf{aucune file d'attente}, car une sirène déclenchée avec dix secondes de retard n'a plus de sens.
+\end{itemize}
+
+\section{Données}
+
+\subsection{Données manipulées}
+
+\begin{tabularx}{\linewidth}{@{}l Y l@{}}
+\toprule
+\textbf{Donnée} & \textbf{Contenu} & \textbf{Où} \\
+\midrule
+Télémétrie & zone, son, rf, score, niveau local & broker, mémoire du moteur \\
+Remote~ID & identifiant de drone de la flotte du port, ou \code{UNKNOWN}, et zone & broker, mémoire (5~s) \\
+Commande, accusé & identifiant, zone, actions, résultat, délai & broker, SQLite \\
+Événement & horodatage, type (catalogue de 12), zone, texte & SQLite, twin (20 derniers) \\
+\bottomrule
+\end{tabularx}
+
+\subsection{Base SQLite}
+
+Trois tables, créées au démarrage : \code{evenements} (\code{session}, \code{ts}, \code{type}, \code{zone}, \code{texte}), \code{commandes} (\code{session}, \code{id}, \code{ts}, \code{recommandation}, \code{zone}, \code{actions}, \code{statut}, \code{delai_ms}, \code{detail}) et \code{acks} (\code{session}, \code{ts}, \code{commande}, \code{ok}, \code{detail}). La colonne \code{session} rend les identifiants \code{I1}, \code{R1}, \code{C1} uniques d'un lancement à l'autre. Le fichier \code{*.db} est exclu du dépôt Git.
+
+\subsection{Minimisation et circuit des données}
+
+\begin{itemize}
+  \item \textbf{Aucune donnée personnelle} n'est collectée : le système écoute des indices (son, radio) et des identifiants de drones de la flotte du port ; il ne filme pas, n'identifie aucune personne, ne stocke aucune image.
+  \item Les messages bruts ne sont pas conservés : le journal garde seulement la raison du rejet, assainie et limitée à 200 caractères.
+  \item Le Remote~ID d'un drone inconnu est journalisé comme \code{UNKNOWN} sans plus de détail.
+  \item \textbf{Où vont les données} : (1) le PC de démo (SQLite, WebSocket local) ; (2) le broker HiveMQ Cloud, qui voit passer télémétrie, Remote~ID, commandes et accusés --- région du cluster : \textbf{[à renseigner à la création du cluster]} ; (3) le service Wokwi, qui héberge le projet du firmware.
+  \item \textbf{Conservation} : le MVP ne fixe pas de durée de conservation du journal. Pour un déploiement réel, il faudrait en définir une et une purge. Ce chapitre documente le circuit des données ; il n'affirme pas une conformité à la loi 09-08, qui reste à instruire.
+\end{itemize}
+
+\section{Sécurité}\label{sec:securite}
+
+Principe : tout ce qui arrive du réseau est une donnée non fiable, et une commande de terrain (sirène, projecteur) est une action sensible.
+
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.6cm} Y@{}}
+\toprule
+\textbf{Menace} & \textbf{Mesure dans le moteur} \\
+\midrule
+Mots de passe dans le dépôt Git & Identifiants dans \code{.env} et \code{firmware/secrets.h}, tous deux dans le \code{.gitignore} ; \code{.env.example} ne contient que des valeurs factices ; un identifiant distinct par client \\
+Écoute ou modification en transit & TLS obligatoire vers HiveMQ (port 8883), certificat et nom d'hôte vérifiés \\
+Client trop puissant & Le moteur ne s'abonne qu'aux topics du contrat (jamais à \code{cmd}) ; droits par topic sur le broker selon le plan (\code{docs/hivemq.md}) \\
+Données forgées ou capteur défaillant & Rejet si valeur hors de $[0,1]$, score incohérent avec \code{son} et \code{rf} (tolérance de la config), type incorrect, \code{NaN}, infini, entier démesuré, Remote~ID inconnu, message de plus de 2~Ko ou non JSON ; capteur figé (mêmes valeurs plus de 60~s au-dessus du seuil) \\
+Usurpation d'un nœud & Le champ \code{node} doit être celui du topic, et la zone doit appartenir à ce nœud ; un accusé doit venir du nœud destinataire de la commande \\
+Horloge d'une source fausse & Le moteur date tout à la réception, il ignore le \code{ts} des messages \\
+Commande détournée depuis un site web (WebSocket entre sites) & L'en-tête \code{Origin} du WebSocket doit être \code{localhost} ou \code{127.0.0.1} (ou une origine déclarée dans \code{ALLOWED_ORIGINS}) ; serveur lié à 127.0.0.1 ; un seul type de message accepté, \code{reco_id} validé par une expression régulière stricte, taille limitée à 1~Ko \\
+Injection SQL ou HTML via un texte réseau & Requêtes SQL toujours paramétrées ; textes assainis avant écriture (caractères \code{< > \& "} et de contrôle retirés) car ils sont renvoyés au twin \\
+Commande rejouée ou en retard & Aucune file d'attente ; identifiant unique par commande ; accusé en double ignoré ; un échec n'est jamais retenté seul \\
+Configuration erronée après une pull request & \code{configuration.py} refuse de démarrer si une action, une zone ou un seuil est incohérent \\
+Action dangereuse & Une action listée dans \code{actions_interdites} d'une zone (la sirène en Z4) ne sort jamais du moteur, y compris quand le servo vise cette zone \\
+\bottomrule
+\end{tabularx}
+
+\subsection*{Limites assumées}
+
+\begin{itemize}
+  \item \textbf{Pas d'authentification de l'opérateur} sur le twin : le PC de démo est supposé être le PC sûreté, et le serveur n'écoute qu'en local. Un déploiement réel demanderait des comptes, des rôles et du TLS jusqu'au navigateur.
+  \item L'identifiant \code{esp01} est présent dans le projet Wokwi, hébergé en ligne : il peut fuiter. D'où des droits restreints au broker quand le plan le permet ; sinon, la défense repose sur la validation du moteur ci-dessus.
+  \item Le Remote~ID peut être usurpé par un attaquant. Il aide à classer, il ne prouve rien : c'est la raison du seuil de risque et de la validation par l'opérateur hors Z1.
+  \item Les mots de passe sont en clair dans un fichier local \code{.env}.
+  \item Après la perte d'un nœud, la zone garde son dernier état et le twin affiche le nœud hors ligne : on ne masque pas une alerte parce que le capteur s'est tu.
+  \item \textbf{Mode automatique de Z1} : si le Remote~ID d'un drone ami arrive après la télémétrie qui l'a fait détecter, la commande de dissuasion est déjà partie. Un court délai avant l'envoi automatique réduirait ce risque ; il demanderait un nouveau paramètre dans \code{port_config.json} (décision d'équipe).
+  \item Le système détecte et alerte ; il ne neutralise pas le drone.
+\end{itemize}
+
+\section{Vérification}
+
+\begin{tabularx}{\linewidth}{@{}l Y@{}}
+\toprule
+\textbf{Fichier de tests} & \textbf{Ce qu'il prouve} \\
+\midrule
+\code{test_decision.py} & Les 15 cas de référence du backbone (test T10) \\
+\code{test_decision_regles.py} & Aucune valeur en dur : changer la config change la décision ; arrondi ; créneaux ; pire sortie \\
+\code{test_moteur.py} & Règle d'or de bout en bout (T1) ; amis, violations, suspects (T2 à T5) ; commandes et données invalides (T6, T7) ; nœud hors ligne (T8) ; format du message d'état identique à \code{etat_exemple.json} \\
+\code{test_configuration.py} & Refus d'une configuration incohérente \\
+\bottomrule
+\end{tabularx}
+
+Au 11/12/2026 : 112 tests automatisés, sans réseau (faux broker, fausse horloge). La chaîne complète a aussi été jouée sur un broker MQTT local avec un faux ESP32 et un client WebSocket : zone rouge en moins de 0,1~s après réception de la télémétrie, accusé affiché 0,35~s après le clic, origine WebSocket hostile refusée. \textbf{Les preuves du rapport (captures, journaux dans \code{tests/preuves/}) restent à produire avec Wokwi et HiveMQ.}
+
+\end{document}

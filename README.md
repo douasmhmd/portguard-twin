@@ -40,10 +40,10 @@ Règle : aucune valeur métier écrite en dur dans le code, et aucune règle rec
 
 | Dossier | Contenu | Responsable |
 |---|---|---|
-| `docs/` | Note de cadrage, répartition, contrat MQTT, rapport, PPT | P1 (contrat : P3) |
+| `docs/` | Note de cadrage, répartition, contrat MQTT, mise en place HiveMQ (`hivemq.md`), rapport, PPT | P1 (contrat et HiveMQ : P3) |
 | `config/` | `port_config.json` : zones, flotte, actions, règles | P3 (validé par P2, P3, P4) |
 | `firmware/` | Sketch ESP32, `diagram.json` Wokwi, bibliothèques | P2 |
-| `engine/` | Moteur de décision FastAPI, base SQLite | P3 |
+| `engine/` | Moteur de décision FastAPI, base SQLite, faux ESP32 de test (`outils/`) | P3 |
 | `twin/` | Page web du digital twin (carte, panneau de décision, journal) | P4 |
 | `simulator/` | Nœuds virtuels Python (Z3, drones de Z5) | P4 |
 | `tests/` | Cas de référence (pytest), matrice de tests, preuves | P3 (cas), P1 (matrice), P4 (exécution) |
@@ -81,9 +81,9 @@ Règle : aucune valeur métier écrite en dur dans le code, et aucune règle rec
 ## Avancement du MVP
 
 - [ ] Backbone, `port_config.json` et contrat MQTT figés en v1 (jour 1)
-- [ ] Les 15 cas de référence passent (`pytest tests/`)
+- [x] Les 15 cas de référence passent (`pytest tests/`)
 - [ ] L'ESP32 publie la télémétrie et le Remote ID
-- [ ] Le moteur classe ami / violation / intrus et produit la recommandation
+- [x] Le moteur classe ami / violation / intrus et produit la recommandation
 - [ ] Le twin affiche les 5 zones et les drones en temps réel
 - [ ] **Jalon d'intégration** : intrus sur Z2 → zone rouge → Exécuter → servo et sirène dans Wokwi → accusé de réception affiché
 - [ ] Tests obligatoires passés (voir `tests/matrice_tests.md`)
