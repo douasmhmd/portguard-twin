@@ -2,30 +2,199 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <title>PortGuard Twin — supervision</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PortGuard Twin — supervision du port</title>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 0; display: grid;
-           grid-template-columns: 2fr 1fr; grid-template-rows: 1fr auto; height: 100vh; }
-    #carte { grid-column: 1; border-right: 1px solid #ddd; padding: 12px; }
-    #decision { grid-column: 2; padding: 12px; }
-    #supervision { grid-column: 1 / 3; border-top: 1px solid #ddd; padding: 12px; }
+    :root {
+      --fond: #0f1720; --panneau: #17212c; --bord: #263445; --texte: #e6edf3; --doux: #8b9bb0;
+      --vert: #2e9e5b; --bleu: #2f7ed8; --orange: #e08a1e; --rouge: #d9443a; --mer: #12324d;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, "Segoe UI", sans-serif; background: var(--fond); color: var(--texte);
+           display: grid; grid-template-rows: auto 1fr auto; height: 100vh; }
+    header { display: flex; align-items: center; gap: 16px; padding: 10px 18px; border-bottom: 1px solid var(--bord); }
+    header h1 { font-size: 18px; margin: 0; font-weight: 600; }
+    header .sous-titre { color: var(--doux); font-size: 13px; }
+    #horloge { font-variant-numeric: tabular-nums; color: var(--doux); font-size: 13px; margin-left: auto; }
+    #etat-connexion { font-size: 13px; padding: 4px 10px; border-radius: 12px; background: var(--bord); }
+    #etat-connexion.connecte   { background: rgba(46,158,91,.22);  color: #8be3ad; }
+    #etat-connexion.exemple    { background: rgba(224,138,30,.22); color: #f3c07b; }
+    #etat-connexion.deconnecte { background: rgba(217,68,58,.22);  color: #f29a93; }
+    main { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; padding: 12px; min-height: 0; }
+    section { background: var(--panneau); border: 1px solid var(--bord); border-radius: 8px; padding: 12px; min-height: 0; }
+    h2 { font-size: 14px; margin: 0 0 10px; font-weight: 600; color: var(--doux); }
+    h3 { font-size: 13px; margin: 14px 0 6px; font-weight: 600; color: var(--doux); }
+    #carte svg { width: 100%; height: auto; display: block; }
+    .legende { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--doux); margin-top: 8px; }
+    .pastille { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+
+    /* Zones : la couleur vient de la classe posée par app.js */
+    .zone-fond { fill: rgba(46,158,91,.16); stroke: var(--vert); stroke-width: 2; rx: 8; transition: fill .3s, stroke .3s; }
+    .etat-BLEU   .zone-fond { fill: rgba(47,126,216,.22); stroke: var(--bleu); }
+    .etat-ORANGE .zone-fond { fill: rgba(224,138,30,.25); stroke: var(--orange); }
+    .etat-ROUGE  .zone-fond { fill: rgba(217,68,58,.30);  stroke: var(--rouge); stroke-width: 3; }
+    .zone-nom { fill: var(--texte); font-size: 17px; font-weight: 600; }
+    .zone-info { fill: var(--doux); font-size: 13px; }
+    .zone-statut { font-size: 14px; font-weight: 600; fill: #8be3ad; }
+    .etat-BLEU .zone-statut { fill: #8cbcf2; } .etat-ORANGE .zone-statut { fill: #f3c07b; } .etat-ROUGE .zone-statut { fill: #f29a93; }
+    .noeud { stroke: var(--fond); stroke-width: 2; fill: #d6e2ee; }
+    .noeud.virtuel { fill: none; stroke: #d6e2ee; }
+    .noeud.hors-ligne { fill: #4a5868; }
+    .noeud.virtuel.hors-ligne { fill: none; stroke: #4a5868; }
+    .drone-etiquette { font-size: 12px; font-weight: 600; text-anchor: middle; }
+    @keyframes pulsation { from { r: 22; opacity: .9; } to { r: 40; opacity: 0; } }
+    .halo { fill: none; stroke-width: 2; animation: pulsation 1.2s ease-out infinite; }
+    @media (prefers-reduced-motion: reduce) { .halo { animation: none; } }
+
+    /* Aide à la décision */
+    #decision { display: flex; flex-direction: column; overflow: auto; }
+    .vide { color: var(--doux); font-size: 13px; }
+    .reco { background: var(--fond); border: 1px solid var(--bord); border-left: 4px solid var(--orange);
+            border-radius: 6px; padding: 10px 12px; margin-bottom: 10px; }
+    .reco.ROUGE { border-left-color: var(--rouge); }
+    .reco-titre { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; }
+    .badge { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 10px; white-space: nowrap; }
+    .badge.BLEU { background: rgba(47,126,216,.25); color: #8cbcf2; }
+    .badge.ORANGE { background: rgba(224,138,30,.25); color: #f3c07b; }
+    .badge.ROUGE { background: rgba(217,68,58,.28); color: #f29a93; }
+    .badge.VERT { background: rgba(46,158,91,.22); color: #8be3ad; }
+    .badge.GRIS { background: var(--bord); color: var(--doux); }
+    .risque { font-size: 13px; color: var(--doux); margin: 6px 0 4px; }
+    .jauge { height: 6px; background: var(--bord); border-radius: 3px; overflow: hidden; margin-bottom: 8px; }
+    .jauge > div { height: 100%; background: var(--orange); }
+    .reco.ROUGE .jauge > div { background: var(--rouge); }
+    .justification { font-size: 13px; margin: 0 0 8px; }
+    ul.actions { list-style: none; margin: 0 0 10px; padding: 0; font-size: 13px; }
+    ul.actions li { padding: 2px 0; display: flex; justify-content: space-between; gap: 8px; }
+    .cible { font-size: 11px; color: var(--doux); }
+    .reco-pied { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; }
+    button.executer { background: var(--rouge); color: #fff; border: 0; padding: 8px 16px; border-radius: 6px;
+                      font-weight: 600; font-size: 14px; cursor: pointer; }
+    .reco.ORANGE button.executer { background: var(--orange); }
+    button.executer:disabled { opacity: .5; cursor: default; }
+    .note { color: #f3c07b; font-size: 12px; }
+
+    footer { display: grid; grid-template-columns: 1fr 1fr 2fr 1.5fr; gap: 12px; padding: 0 12px 12px; }
+    footer section { max-height: 230px; overflow: auto; }
+    .tuiles { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    .tuile { background: var(--fond); border-radius: 6px; padding: 6px 10px; }
+    .tuile .valeur { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .tuile .libelle { font-size: 12px; color: var(--doux); }
+    ul.liste { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+    ul.liste li { padding: 4px 0; border-bottom: 1px solid var(--bord); display: flex; gap: 8px; align-items: baseline; }
+    .heure { color: var(--doux); font-variant-numeric: tabular-nums; font-size: 12px; white-space: nowrap; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    td, th { text-align: left; padding: 3px 4px; border-bottom: 1px solid var(--bord); }
+    th { color: var(--doux); font-weight: 500; }
   </style>
 </head>
 <body>
-  <section id="carte">
-    <h2>Carte du port</h2>
-    <!-- TODO P4 : plan SVG des 5 zones, nœuds et drones -->
-  </section>
+  <header>
+    <div>
+      <h1>PortGuard Twin</h1>
+      <div class="sous-titre">Digital twin de supervision · détection passive de drones</div>
+    </div>
+    <span id="horloge">--:--:--</span>
+    <span id="etat-connexion">Connexion au moteur…</span>
+  </header>
 
-  <section id="decision">
-    <h2>Aide à la décision</h2>
-    <!-- TODO P4 : recommandation, justification, bouton Exécuter, statut de l'ack -->
-  </section>
+  <main>
+    <!-- 1. Le digital twin : plan du port type -->
+    <section id="carte" aria-label="Plan du port">
+      <h2>Plan du port</h2>
+      <svg viewBox="0 0 1000 540" role="img" aria-label="Plan schématique des 5 zones du port">
+        <rect x="0" y="0" width="1000" height="60" rx="8" fill="var(--mer)"/>
+        <text x="500" y="36" text-anchor="middle" class="zone-info">Mer · chenal d'accès des navires</text>
 
-  <section id="supervision">
-    <h2>Supervision</h2>
-    <!-- TODO P4 : état des nœuds, journal des événements, indicateurs -->
-  </section>
+        <g id="zone-Z1" class="zone etat-VERT">
+          <rect class="zone-fond" x="10" y="80" width="315" height="210"/>
+          <text class="zone-nom" x="26" y="110">Z1 · Terminal énergie</text>
+          <text class="zone-info" x="26" y="132">Carburant, GNL · criticité 0,95</text>
+          <text class="zone-statut" x="26" y="158" id="statut-Z1">Calme</text>
+          <g class="drones" id="drones-Z1"></g>
+          <circle class="noeud" data-noeud="esp01" cx="300" cy="268" r="7"/>
+        </g>
+
+        <g id="zone-Z2" class="zone etat-VERT">
+          <rect class="zone-fond" x="342" y="80" width="315" height="210"/>
+          <text class="zone-nom" x="358" y="110">Z2 · Terminal céréalier</text>
+          <text class="zone-info" x="358" y="132">Silos · criticité 0,9</text>
+          <text class="zone-statut" x="358" y="158" id="statut-Z2">Calme</text>
+          <g class="drones" id="drones-Z2"></g>
+          <circle class="noeud" data-noeud="esp01" cx="632" cy="268" r="7"/>
+        </g>
+
+        <g id="zone-Z3" class="zone etat-VERT">
+          <rect class="zone-fond" x="674" y="80" width="316" height="210"/>
+          <text class="zone-nom" x="690" y="110">Z3 · Terminal à conteneurs</text>
+          <text class="zone-info" x="690" y="132">Marchandises · criticité 0,6</text>
+          <text class="zone-statut" x="690" y="158" id="statut-Z3">Calme</text>
+          <g class="drones" id="drones-Z3"></g>
+          <circle class="noeud virtuel" data-noeud="virt01" cx="965" cy="268" r="7"/>
+        </g>
+
+        <g id="zone-Z4" class="zone etat-VERT">
+          <rect class="zone-fond" x="10" y="310" width="480" height="220"/>
+          <text class="zone-nom" x="26" y="340">Z4 · Gare maritime passagers</text>
+          <text class="zone-info" x="26" y="362">Criticité 0,8 · sirène interdite</text>
+          <text class="zone-statut" x="26" y="388" id="statut-Z4">Calme</text>
+          <g class="drones" id="drones-Z4"></g>
+          <circle class="noeud" data-noeud="esp01" cx="465" cy="508" r="7"/>
+        </g>
+
+        <g id="zone-Z5" class="zone etat-VERT">
+          <rect class="zone-fond" x="510" y="310" width="480" height="220"/>
+          <text class="zone-nom" x="526" y="340">Z5 · PC sûreté et base des drones</text>
+          <text class="zone-info" x="526" y="362">Reconnaissance, espionnage · criticité 0,5</text>
+          <text class="zone-statut" x="526" y="388" id="statut-Z5">Calme</text>
+          <g class="drones" id="drones-Z5"></g>
+          <circle class="noeud virtuel" data-noeud="virt01" cx="965" cy="508" r="7"/>
+        </g>
+      </svg>
+      <div class="legende">
+        <span><span class="pastille" style="background:var(--vert)"></span>Calme</span>
+        <span><span class="pastille" style="background:var(--bleu)"></span>Ami</span>
+        <span><span class="pastille" style="background:var(--orange)"></span>Suspect ou violation</span>
+        <span><span class="pastille" style="background:var(--rouge)"></span>Intrus</span>
+        <span>● capteur Wokwi · ○ capteur virtuel · gris = hors ligne</span>
+      </div>
+    </section>
+
+    <!-- 2. L'aide à la décision -->
+    <section id="decision" aria-label="Aide à la décision">
+      <h2>Aide à la décision</h2>
+      <div id="recommandations" aria-live="polite"><p class="vide">Aucune recommandation en attente.</p></div>
+      <h3>Dernières commandes</h3>
+      <ul class="liste" id="commandes"><li class="vide">Aucune commande pour l'instant.</li></ul>
+    </section>
+  </main>
+
+  <!-- 3. Le dashboard de supervision -->
+  <footer>
+    <section aria-label="Indicateurs">
+      <h2>Indicateurs</h2>
+      <div class="tuiles">
+        <div class="tuile"><div class="valeur" id="ind-alerte">0</div><div class="libelle">Zones en alerte</div></div>
+        <div class="tuile"><div class="valeur" id="ind-recos">0</div><div class="libelle">Recommandations en attente</div></div>
+        <div class="tuile"><div class="valeur" id="ind-delai">–</div><div class="libelle">Délai moyen commande → ack</div></div>
+      </div>
+    </section>
+    <section aria-label="Capteurs">
+      <h2>Capteurs</h2>
+      <ul class="liste" id="noeuds"><li class="vide">En attente du moteur…</li></ul>
+    </section>
+    <section aria-label="Journal">
+      <h2>Journal des événements</h2>
+      <ul class="liste" id="journal"><li class="vide">En attente des premiers événements…</li></ul>
+    </section>
+    <section aria-label="Flotte du port">
+      <h2>Flotte du port</h2>
+      <table>
+        <thead><tr><th>Drone</th><th>Zone</th><th>Statut</th><th>Vu il y a</th></tr></thead>
+        <tbody id="flotte"></tbody>
+      </table>
+    </section>
+  </footer>
 
   <script src="app.js"></script>
 </body>
