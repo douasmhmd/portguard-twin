@@ -20,6 +20,9 @@ Puis ouvrir http://localhost:8000. Sans moteur, la page charge `etat_exemple.jso
 - **Un seul message envoyé au moteur** : `{"type": "executer", "reco_id": "R1"}`.
 - **Reconnexion automatique** au WebSocket (1 s, puis jusqu'à 10 s entre deux essais). Si la connexion tombe, la page garde le dernier état et indique depuis quand il est figé.
 - **Sécurité** : tout texte reçu est inséré avec `textContent`, jamais avec `innerHTML`.
+- **Capteur hors ligne** : les zones du capteur sont grisées et marquées « capteur hors ligne », et la recommandation affiche un avertissement.
+- **Valeurs des capteurs** : si le moteur ajoute le champ optionnel `mesures` à l'état (constat n° 8), chaque zone affiche « Son · RF · score ».
+- **Hiérarchie visuelle** : zone en intrusion avec contour pulsant et ⚠, drones amis plus discrets que l'intrus.
 
 ## Fichiers
 

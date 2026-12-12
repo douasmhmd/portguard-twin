@@ -34,6 +34,9 @@ const COULEUR_EVENEMENT = {
   NOEUD_EN_LIGNE: "VERT", INCIDENT_CLOS: "VERT",
 };
 const NOEUDS = { esp01: "ESP32 Wokwi · Z1, Z2, Z4", virt01: "Nœuds virtuels · Z3, Z5" };
+// Capteur de chaque zone (champ « source » de port_config.json), pour l'affichage seulement.
+const NOEUD_DE_ZONE = { Z1: "esp01", Z2: "esp01", Z4: "esp01", Z3: "virt01", Z5: "virt01" };
+const horsLigne = (etat, zone) => (etat.noeuds || {})[NOEUD_DE_ZONE[zone]] === "offline";
 
 let ws = null;
 let modeExemple = false;
@@ -86,12 +89,21 @@ function afficherZones(etat) {
     groupe.classList.remove("etat-VERT", "etat-BLEU", "etat-ORANGE", "etat-ROUGE");
     groupe.classList.add(`etat-${s.couleur}`);
     const libelle = STATUTS[s.statut] || s.statut;
-    $(`statut-${zone}`).textContent = s.risque > 0 ? `${libelle} · risque ${pourcent(s.risque)}` : libelle;
+    const texte = s.risque > 0 ? `${libelle} · risque ${pourcent(s.risque)}` : libelle;
+    const figee = horsLigne(etat, zone);
+    groupe.classList.toggle("figee", figee);
+    $(`statut-${zone}`).textContent = (s.couleur === "ROUGE" ? `⚠ ${texte}` : texte) + (figee ? " · capteur hors ligne" : "");
+    // Valeurs des capteurs : affichées seulement si le moteur les envoie (champ optionnel « mesures »).
+    const m = (etat.mesures || {})[zone];
+    $(`mesure-${zone}`).textContent = m
+      ? `Son ${pourcent(m.son)} · RF ${pourcent(m.rf)} · score ${String(m.score).replace(".", ",")}`
+      : "";
   }
 }
 
-function dessinerDrone(groupe, x, y, couleur, etiquette, alerte) {
-  const g = svg("g", { transform: `translate(${x} ${y})` });
+function dessinerDrone(groupe, x, y, couleur, etiquette, alerte, discret) {
+  // Les drones amis restent visibles mais discrets : l'œil va d'abord à l'intrus.
+  const g = svg("g", { transform: `translate(${x} ${y})${discret ? " scale(0.85)" : ""}`, opacity: discret ? 0.75 : 1 });
   if (alerte) g.appendChild(svg("circle", { class: "halo", cx: 0, cy: 0, r: 22, stroke: couleur }));
   g.appendChild(svg("line", { x1: -15, y1: -15, x2: 15, y2: 15, stroke: couleur, "stroke-width": 3 }));
   g.appendChild(svg("line", { x1: -15, y1: 15, x2: 15, y2: -15, stroke: couleur, "stroke-width": 3 }));
@@ -119,7 +131,7 @@ function afficherDrones(etat) {
     (parZone[zone] || []).forEach((d, i) => {
       const couleur = COULEURS_CSS[COULEUR_DU_STATUT[d.statut]] || "var(--doux)";
       const etiquette = d.id ? `${d.id} · ${STATUTS[d.statut] || d.statut}` : `Sans Remote ID · ${STATUTS[d.statut] || d.statut}`;
-      dessinerDrone(groupe, x0 + 95 + i * 150, y0 + h - 84, couleur, etiquette, d.statut === "intrus");
+      dessinerDrone(groupe, x0 + 95 + i * 150, y0 + h - 80, couleur, etiquette, d.statut === "intrus", d.statut === "ami");
     });
   }
 }
@@ -200,6 +212,9 @@ function afficherRecommandations(etat) {
       bouton.type = "button";
       bouton.addEventListener("click", () => executer(reco.id, bouton, pied));
       pied.appendChild(bouton);
+      if (horsLigne(etat, reco.zone)) {
+        pied.appendChild(el("span", "note", "Capteur hors ligne : données figées, la commande risque d'échouer."));
+      }
       if (commande && commande.statut === "echec") {
         pied.appendChild(el("span", "badge ROUGE", `Échec de ${commande.id} (voir le journal)`));
       } else if (reco.mode === "automatique") {

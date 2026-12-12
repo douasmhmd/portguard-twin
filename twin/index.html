@@ -32,9 +32,12 @@
     .zone-fond { fill: rgba(46,158,91,.16); stroke: var(--vert); stroke-width: 2; rx: 8; transition: fill .3s, stroke .3s; }
     .etat-BLEU   .zone-fond { fill: rgba(47,126,216,.22); stroke: var(--bleu); }
     .etat-ORANGE .zone-fond { fill: rgba(224,138,30,.25); stroke: var(--orange); }
-    .etat-ROUGE  .zone-fond { fill: rgba(217,68,58,.30);  stroke: var(--rouge); stroke-width: 3; }
+    .etat-ROUGE  .zone-fond { fill: rgba(217,68,58,.30);  stroke: var(--rouge); stroke-width: 4; animation: contour-alerte 1s ease-in-out infinite; }
+    @keyframes contour-alerte { 0%, 100% { stroke-opacity: 1; } 50% { stroke-opacity: .3; } }
     .zone-nom { fill: var(--texte); font-size: 17px; font-weight: 600; }
-    .zone-info { fill: var(--doux); font-size: 13px; }
+    .zone.figee { opacity: .5; }
+    .zone-info { fill: #c4d0dd; font-size: 13px; }
+    .zone-mesure { fill: #c4d0dd; font-size: 12px; font-variant-numeric: tabular-nums; }
     .zone-statut { font-size: 14px; font-weight: 600; fill: #8be3ad; }
     .etat-BLEU .zone-statut { fill: #8cbcf2; } .etat-ORANGE .zone-statut { fill: #f3c07b; } .etat-ROUGE .zone-statut { fill: #f29a93; }
     .noeud { stroke: var(--fond); stroke-width: 2; fill: #d6e2ee; }
@@ -44,7 +47,7 @@
     .drone-etiquette { font-size: 12px; font-weight: 600; text-anchor: middle; }
     @keyframes pulsation { from { r: 22; opacity: .9; } to { r: 33; opacity: 0; } }
     .halo { fill: none; stroke-width: 2; animation: pulsation 1.2s ease-out infinite; }
-    @media (prefers-reduced-motion: reduce) { .halo { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .halo, .etat-ROUGE .zone-fond { animation: none; } }
 
     /* Aide à la décision */
     #decision { display: flex; flex-direction: column; overflow: auto; }
@@ -111,6 +114,7 @@
           <text class="zone-nom" x="26" y="110">Z1 · Terminal énergie</text>
           <text class="zone-info" x="26" y="132">Carburant, GNL · criticité 0,95</text>
           <text class="zone-statut" x="26" y="158" id="statut-Z1">Calme</text>
+          <text class="zone-mesure" x="26" y="178" id="mesure-Z1"></text>
           <g class="drones" id="drones-Z1"></g>
           <circle class="noeud" data-noeud="esp01" cx="300" cy="268" r="7"/>
         </g>
@@ -120,6 +124,7 @@
           <text class="zone-nom" x="358" y="110">Z2 · Terminal céréalier</text>
           <text class="zone-info" x="358" y="132">Silos · criticité 0,9</text>
           <text class="zone-statut" x="358" y="158" id="statut-Z2">Calme</text>
+          <text class="zone-mesure" x="358" y="178" id="mesure-Z2"></text>
           <g class="drones" id="drones-Z2"></g>
           <circle class="noeud" data-noeud="esp01" cx="632" cy="268" r="7"/>
         </g>
@@ -129,6 +134,7 @@
           <text class="zone-nom" x="690" y="110">Z3 · Terminal à conteneurs</text>
           <text class="zone-info" x="690" y="132">Marchandises · criticité 0,6</text>
           <text class="zone-statut" x="690" y="158" id="statut-Z3">Calme</text>
+          <text class="zone-mesure" x="690" y="178" id="mesure-Z3"></text>
           <g class="drones" id="drones-Z3"></g>
           <circle class="noeud virtuel" data-noeud="virt01" cx="965" cy="268" r="7"/>
         </g>
@@ -138,6 +144,7 @@
           <text class="zone-nom" x="26" y="340">Z4 · Gare maritime passagers</text>
           <text class="zone-info" x="26" y="362">Criticité 0,8 · sirène interdite</text>
           <text class="zone-statut" x="26" y="388" id="statut-Z4">Calme</text>
+          <text class="zone-mesure" x="26" y="408" id="mesure-Z4"></text>
           <g class="drones" id="drones-Z4"></g>
           <circle class="noeud" data-noeud="esp01" cx="465" cy="508" r="7"/>
         </g>
@@ -147,6 +154,7 @@
           <text class="zone-nom" x="526" y="340">Z5 · PC sûreté et base des drones</text>
           <text class="zone-info" x="526" y="362">Reconnaissance, espionnage · criticité 0,5</text>
           <text class="zone-statut" x="526" y="388" id="statut-Z5">Calme</text>
+          <text class="zone-mesure" x="526" y="408" id="mesure-Z5"></text>
           <g class="drones" id="drones-Z5"></g>
           <circle class="noeud virtuel" data-noeud="virt01" cx="965" cy="508" r="7"/>
         </g>
