@@ -37,7 +37,8 @@
     .zone-nom { fill: var(--texte); font-size: 17px; font-weight: 600; }
     /* Capteur hors ligne : on estompe le fond et les drones, mais le texte reste lisible */
     .zone.figee .zone-fond { fill-opacity: .35; stroke-dasharray: 8 6; animation: none; }
-    .zone.figee .drones { opacity: .45; }
+    .zone.figee .drones line, .zone.figee .drones circle { opacity: .45; }
+    .zone.figee .drone-etiquette { fill: #e6edf3; }
     .zone.figee .zone-statut, .zone.figee .zone-mesure { fill: #e6edf3; }
     .zone-info { fill: #c4d0dd; font-size: 13px; }
     .zone-mesure { fill: #c4d0dd; font-size: 12px; font-variant-numeric: tabular-nums; }
@@ -66,6 +67,7 @@
     .badge.VERT { background: rgba(46,158,91,.30); color: #b4f2cc; }
     .badge.GRIS { background: var(--bord); color: var(--doux); }
     .risque { font-size: 13px; color: var(--doux); margin: 6px 0 4px; }
+    .methode { font-size: 12px; color: var(--doux); margin: -4px 0 8px; }
     .jauge { height: 6px; background: var(--bord); border-radius: 3px; overflow: hidden; margin-bottom: 8px; }
     .jauge > div { height: 100%; background: var(--orange); }
     .reco.ROUGE .jauge > div { background: var(--rouge); }
@@ -80,11 +82,11 @@
     button.executer:disabled { opacity: .5; cursor: default; }
     .note { color: #f3c07b; font-size: 12px; }
 
-    footer { display: grid; grid-template-columns: 1fr 1fr 2fr 1.5fr; gap: 12px; padding: 0 12px 12px; }
-    footer section { max-height: 230px; overflow: auto; }
-    .tuiles { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    footer { display: grid; grid-template-columns: 1.5fr 1fr 2fr 1.5fr; gap: 12px; padding: 0 12px 12px; }
+    footer section { max-height: 250px; overflow: auto; }
+    .tuiles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     .tuile { background: var(--fond); border-radius: 6px; padding: 6px 10px; }
-    .tuile .valeur { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .tuile .valeur { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
     .tuile .libelle { font-size: 12px; color: var(--doux); }
     ul.liste { list-style: none; margin: 0; padding: 0; font-size: 13px; }
     ul.liste li { padding: 4px 0; border-bottom: 1px solid var(--bord); display: flex; gap: 8px; align-items: baseline; }
@@ -187,6 +189,9 @@
       <div class="tuiles">
         <div class="tuile"><div class="valeur" id="ind-alerte">0</div><div class="libelle">Zones sous menace active <span id="ind-alerte-detail"></span></div></div>
         <div class="tuile"><div class="valeur" id="ind-recos">0</div><div class="libelle">Recommandations en attente</div></div>
+        <div class="tuile"><div class="valeur" id="ind-capteurs">–</div><div class="libelle">Capteurs disponibles</div></div>
+        <div class="tuile"><div class="valeur" id="ind-echecs">0</div><div class="libelle">Commandes en échec</div></div>
+        <div class="tuile"><div class="valeur" id="ind-amis">0</div><div class="libelle">Drones amis identifiés</div></div>
         <div class="tuile"><div class="valeur" id="ind-delai">–</div><div class="libelle">Délai moyen commande → ack</div></div>
       </div>
     </section>

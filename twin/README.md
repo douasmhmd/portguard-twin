@@ -23,6 +23,9 @@ Puis ouvrir http://localhost:8000. Sans moteur, la page charge `etat_exemple.jso
 - **Capteur hors ligne** : les zones du capteur sont grisées et marquées « capteur hors ligne », et la recommandation affiche un avertissement.
 - **Valeurs des capteurs** : si le moteur ajoute le champ optionnel `mesures` à l'état (constat n° 8), chaque zone affiche « Son · RF · score ».
 - **Hiérarchie visuelle** : zone en intrusion avec contour pulsant et ⚠, drones amis plus discrets que l'intrus.
+- **Dimension temporelle** : chaque zone affiche depuis quand elle est dans son état actuel (horloge du moteur).
+- **Explicabilité** : chaque recommandation rappelle la méthode (risque = score de détection × criticité de la zone) avant la justification du moteur.
+- **Indicateurs** : zones sous menace active (dont déjà traitées), recommandations en attente, capteurs disponibles, commandes en échec, drones amis identifiés, délai moyen commande → accusé.
 
 ## Fichiers
 
