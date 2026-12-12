@@ -42,7 +42,7 @@
     .noeud.hors-ligne { fill: #4a5868; }
     .noeud.virtuel.hors-ligne { fill: none; stroke: #4a5868; }
     .drone-etiquette { font-size: 12px; font-weight: 600; text-anchor: middle; }
-    @keyframes pulsation { from { r: 22; opacity: .9; } to { r: 40; opacity: 0; } }
+    @keyframes pulsation { from { r: 22; opacity: .9; } to { r: 33; opacity: 0; } }
     .halo { fill: none; stroke-width: 2; animation: pulsation 1.2s ease-out infinite; }
     @media (prefers-reduced-motion: reduce) { .halo { animation: none; } }
 
@@ -54,10 +54,10 @@
     .reco.ROUGE { border-left-color: var(--rouge); }
     .reco-titre { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; }
     .badge { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 10px; white-space: nowrap; }
-    .badge.BLEU { background: rgba(47,126,216,.25); color: #8cbcf2; }
-    .badge.ORANGE { background: rgba(224,138,30,.25); color: #f3c07b; }
-    .badge.ROUGE { background: rgba(217,68,58,.28); color: #f29a93; }
-    .badge.VERT { background: rgba(46,158,91,.22); color: #8be3ad; }
+    .badge.BLEU { background: rgba(47,126,216,.30); color: #bcd9fb; }
+    .badge.ORANGE { background: rgba(224,138,30,.30); color: #ffd9a0; }
+    .badge.ROUGE { background: rgba(217,68,58,.30); color: #ffbdb7; }
+    .badge.VERT { background: rgba(46,158,91,.30); color: #b4f2cc; }
     .badge.GRIS { background: var(--bord); color: var(--doux); }
     .risque { font-size: 13px; color: var(--doux); margin: 6px 0 4px; }
     .jauge { height: 6px; background: var(--bord); border-radius: 3px; overflow: hidden; margin-bottom: 8px; }
@@ -174,7 +174,7 @@
     <section aria-label="Indicateurs">
       <h2>Indicateurs</h2>
       <div class="tuiles">
-        <div class="tuile"><div class="valeur" id="ind-alerte">0</div><div class="libelle">Zones en alerte</div></div>
+        <div class="tuile"><div class="valeur" id="ind-alerte">0</div><div class="libelle">Zones sous menace active <span id="ind-alerte-detail"></span></div></div>
         <div class="tuile"><div class="valeur" id="ind-recos">0</div><div class="libelle">Recommandations en attente</div></div>
         <div class="tuile"><div class="valeur" id="ind-delai">–</div><div class="libelle">Délai moyen commande → ack</div></div>
       </div>

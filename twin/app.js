@@ -99,7 +99,7 @@ function dessinerDrone(groupe, x, y, couleur, etiquette, alerte) {
     g.appendChild(svg("circle", { cx: dx, cy: dy, r: 7, fill: "var(--fond)", stroke: couleur, "stroke-width": 2.5 }));
   }
   g.appendChild(svg("circle", { cx: 0, cy: 0, r: 5, fill: couleur }));
-  const t = svg("text", { class: "drone-etiquette", x: 0, y: 36, fill: couleur });
+  const t = svg("text", { class: "drone-etiquette", x: 0, y: 46, fill: couleur });
   t.textContent = etiquette;
   g.appendChild(t);
   groupe.appendChild(g);
@@ -119,7 +119,7 @@ function afficherDrones(etat) {
     (parZone[zone] || []).forEach((d, i) => {
       const couleur = COULEURS_CSS[COULEUR_DU_STATUT[d.statut]] || "var(--doux)";
       const etiquette = d.id ? `${d.id} · ${STATUTS[d.statut] || d.statut}` : `Sans Remote ID · ${STATUTS[d.statut] || d.statut}`;
-      dessinerDrone(groupe, x0 + 95 + i * 150, y0 + h - 78, couleur, etiquette, d.statut === "intrus");
+      dessinerDrone(groupe, x0 + 95 + i * 150, y0 + h - 84, couleur, etiquette, d.statut === "intrus");
     });
   }
 }
@@ -236,8 +236,11 @@ function afficherCommandes(etat) {
 }
 
 function afficherIndicateurs(etat) {
-  const zones = Object.values(etat.zones || {});
-  $("ind-alerte").textContent = zones.filter((z) => z.couleur === "ORANGE" || z.couleur === "ROUGE").length;
+  const enAlerte = Object.entries(etat.zones || {}).filter(([, z]) => z.couleur === "ORANGE" || z.couleur === "ROUGE");
+  const zonesAvecReco = new Set((etat.recommandations || []).map((r) => r.zone));
+  const traitees = enAlerte.filter(([zone]) => !zonesAvecReco.has(zone)).length;
+  $("ind-alerte").textContent = enAlerte.length;
+  $("ind-alerte-detail").textContent = traitees ? `(dont ${traitees} déjà traitée${traitees > 1 ? "s" : ""}, surveillance en cours)` : "";
   $("ind-recos").textContent = (etat.recommandations || []).length;
   const delais = (etat.commandes || []).filter((c) => c.statut === "executee" && c.delai_ms > 0).map((c) => c.delai_ms);
   $("ind-delai").textContent = delais.length ? `${Math.round(delais.reduce((a, b) => a + b, 0) / delais.length)} ms` : "–";
