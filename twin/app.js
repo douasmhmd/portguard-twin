@@ -272,7 +272,7 @@ function afficherIndicateurs(etat) {
   const zonesAvecReco = new Set((etat.recommandations || []).map((r) => r.zone));
   const traitees = enAlerte.filter(([zone]) => !zonesAvecReco.has(zone)).length;
   $("ind-alerte").textContent = enAlerte.length;
-  $("ind-alerte-detail").textContent = traitees ? `(dont ${traitees} déjà traitée${traitees > 1 ? "s" : ""})` : "";
+  $("ind-alerte-detail").textContent = traitees ? `(dont ${traitees} traitée${traitees > 1 ? "s" : ""})` : "";
   $("ind-recos").textContent = (etat.recommandations || []).length;
   const noeuds = Object.values(etat.noeuds || {});
   $("ind-capteurs").textContent = noeuds.length ? `${noeuds.filter((n) => n === "online").length}/${noeuds.length}` : "–";
