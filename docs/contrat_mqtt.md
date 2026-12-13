@@ -40,7 +40,7 @@ Envoyée quand le niveau local change (après 3 lectures de confirmation), plus 
 
 - `rid` : un drone de la flotte (`D1` à `D7`) ou `UNKNOWN`. Sans Remote ID, aucun message n'est envoyé.
 - Le Remote ID reste valable 5 s pour la zone indiquée.
-- **Boutons de l'ESP32** : B1 = `D1` (drone des réservoirs), B2 = `D6` (patrouille de sûreté), B3 = `UNKNOWN`. La zone envoyée est celle qui a le score le plus élevé au moment de l'appui. B4 acquitte l'alarme locale et ne publie rien.
+- **Boutons de l'ESP32** : B1 = `D1` (drone des réservoirs), B2 = `D6` (patrouille de sûreté), B3 = `UNKNOWN`. Chaque bouton est **en bascule** (constat d'intégration n° 2) : un appui lance la diffusion du Remote ID, republiée toutes les 3 s, un second appui l'arrête, un appui sur un autre bouton change de drone. La zone envoyée est celle qui a le score le plus élevé, recalculée à chaque publication (un drone suit la zone qu'on monte ; sous le seuil de détection il garde sa dernière zone). Le Remote ID part avant la télémétrie confirmée du même changement. B4 acquitte l'alarme locale et ne publie rien.
 
 ### Statut (LWT)
 
@@ -91,4 +91,5 @@ Le twin envoie un seul type de message : `{"type": "executer", "reco_id": "R1"}`
 |---|---|---|---|
 | v0.1 | 11/12/2026 | Proposition initiale | |
 | v0.2 | 11/12/2026 | Flotte D1 à D7, boutons B1 à B4, actions physiques seulement, renvoi au backbone | |
-| v0.3 (proposition P3) | 11/12/2026 | Précisions issues du codage du moteur : sens de `zone` dans `cmd`, pas de file d'attente des commandes, `ack` tardif et doublon, règles de réception. Aucun champ ajouté ni retiré. | à valider par P2 et P4 |
+| v0.3 (proposition P3) | 11/12/2026 | Précisions issues du codage du moteur : sens de `zone` dans `cmd`, pas de file d'attente des commandes, `ack` tardif et doublon, règles de réception. Aucun champ ajouté ni retiré. | P2 (firmware conforme) ; à valider par P4 |
+| v0.4 (proposition P2) | 13/12/2026 | Boutons B1 à B3 en bascule, Remote ID republié toutes les 3 s, zone recalculée à chaque publication (constat n° 2). Aucun champ ajouté ni retiré. | à valider par P3 et P4 |
