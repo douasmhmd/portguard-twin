@@ -1,0 +1,595 @@
+{
+  "version": 1,
+  "author": "P2 · Omar Boulahjour (PortGuard Twin)",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "wokwi-esp32-devkit-v1",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-text",
+      "id": "t_titre",
+      "top": -150,
+      "left": -330,
+      "attrs": {
+        "text": "PortGuard Twin · esp01 (zones Z1, Z2, Z4)"
+      }
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "son_z1",
+      "top": -100,
+      "left": -330,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "rf_z1",
+      "top": -100,
+      "left": -220,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-text",
+      "id": "t_son_z1",
+      "top": -122,
+      "left": -326,
+      "attrs": {
+        "text": "Z1 son"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "t_rf_z1",
+      "top": -122,
+      "left": -216,
+      "attrs": {
+        "text": "Z1 RF"
+      }
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "son_z2",
+      "top": 20,
+      "left": -330,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "rf_z2",
+      "top": 20,
+      "left": -220,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-text",
+      "id": "t_son_z2",
+      "top": -2,
+      "left": -326,
+      "attrs": {
+        "text": "Z2 son"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "t_rf_z2",
+      "top": -2,
+      "left": -216,
+      "attrs": {
+        "text": "Z2 RF"
+      }
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "son_z4",
+      "top": 140,
+      "left": -330,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "rf_z4",
+      "top": 140,
+      "left": -220,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-text",
+      "id": "t_son_z4",
+      "top": 118,
+      "left": -326,
+      "attrs": {
+        "text": "Z4 son"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "t_rf_z4",
+      "top": 118,
+      "left": -216,
+      "attrs": {
+        "text": "Z4 RF"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "b1",
+      "top": 290,
+      "left": -330,
+      "attrs": {
+        "color": "blue",
+        "label": "B1 RID D1 (touche 1)",
+        "key": "1"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "b2",
+      "top": 290,
+      "left": -220,
+      "attrs": {
+        "color": "blue",
+        "label": "B2 RID D6 (touche 2)",
+        "key": "2"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "b3",
+      "top": 290,
+      "left": -110,
+      "attrs": {
+        "color": "red",
+        "label": "B3 inconnu (touche 3)",
+        "key": "3"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "b4",
+      "top": 290,
+      "left": 0,
+      "attrs": {
+        "color": "green",
+        "label": "B4 acquitter (touche 4)",
+        "key": "4"
+      }
+    },
+    {
+      "type": "board-ssd1306",
+      "id": "oled",
+      "top": -120,
+      "left": 170,
+      "attrs": {
+        "i2cAddress": "0x3c"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "t_leds",
+      "top": -10,
+      "left": 180,
+      "attrs": {
+        "text": "LED zones  Z1   Z2   Z4"
+      }
+    },
+    {
+      "type": "wokwi-neopixel",
+      "id": "led_z1",
+      "top": 15,
+      "left": 255,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-neopixel",
+      "id": "led_z2",
+      "top": 15,
+      "left": 295,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-neopixel",
+      "id": "led_z4",
+      "top": 15,
+      "left": 335,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-text",
+      "id": "t_sirene",
+      "top": 50,
+      "left": 400,
+      "attrs": {
+        "text": "Sirène"
+      }
+    },
+    {
+      "type": "wokwi-buzzer",
+      "id": "sirene",
+      "top": 70,
+      "left": 395,
+      "attrs": {
+        "volume": "0.1"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "t_camera",
+      "top": 70,
+      "left": 180,
+      "attrs": {
+        "text": "Caméra (servo)"
+      }
+    },
+    {
+      "type": "wokwi-servo",
+      "id": "camera",
+      "top": 95,
+      "left": 180,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-text",
+      "id": "t_projo",
+      "top": 240,
+      "left": 180,
+      "attrs": {
+        "text": "Projecteur (relais + LED)"
+      }
+    },
+    {
+      "type": "wokwi-relay-module",
+      "id": "relais",
+      "top": 265,
+      "left": 180,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_projo",
+      "top": 280,
+      "left": 320,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "projecteur",
+      "top": 235,
+      "left": 400,
+      "attrs": {
+        "color": "yellow"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "son_z1:SIG",
+      "esp:D34",
+      "green",
+      []
+    ],
+    [
+      "rf_z1:SIG",
+      "esp:D35",
+      "green",
+      []
+    ],
+    [
+      "son_z2:SIG",
+      "esp:D32",
+      "green",
+      []
+    ],
+    [
+      "rf_z2:SIG",
+      "esp:D33",
+      "green",
+      []
+    ],
+    [
+      "son_z4:SIG",
+      "esp:VP",
+      "green",
+      []
+    ],
+    [
+      "rf_z4:SIG",
+      "esp:VN",
+      "green",
+      []
+    ],
+    [
+      "son_z1:VCC",
+      "rf_z1:VCC",
+      "red",
+      []
+    ],
+    [
+      "son_z1:GND",
+      "rf_z1:GND",
+      "black",
+      []
+    ],
+    [
+      "son_z2:VCC",
+      "rf_z2:VCC",
+      "red",
+      []
+    ],
+    [
+      "son_z2:GND",
+      "rf_z2:GND",
+      "black",
+      []
+    ],
+    [
+      "son_z4:VCC",
+      "rf_z4:VCC",
+      "red",
+      []
+    ],
+    [
+      "son_z4:GND",
+      "rf_z4:GND",
+      "black",
+      []
+    ],
+    [
+      "rf_z1:VCC",
+      "rf_z2:VCC",
+      "red",
+      []
+    ],
+    [
+      "rf_z2:VCC",
+      "rf_z4:VCC",
+      "red",
+      []
+    ],
+    [
+      "rf_z1:GND",
+      "rf_z2:GND",
+      "black",
+      []
+    ],
+    [
+      "rf_z2:GND",
+      "rf_z4:GND",
+      "black",
+      []
+    ],
+    [
+      "rf_z4:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "rf_z4:GND",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "b1:1.l",
+      "esp:D25",
+      "blue",
+      []
+    ],
+    [
+      "b2:1.l",
+      "esp:D26",
+      "blue",
+      []
+    ],
+    [
+      "b3:1.l",
+      "esp:D27",
+      "blue",
+      []
+    ],
+    [
+      "b4:1.l",
+      "esp:D14",
+      "blue",
+      []
+    ],
+    [
+      "b1:2.r",
+      "b2:2.l",
+      "black",
+      []
+    ],
+    [
+      "b2:2.r",
+      "b3:2.l",
+      "black",
+      []
+    ],
+    [
+      "b3:2.r",
+      "b4:2.l",
+      "black",
+      []
+    ],
+    [
+      "b4:2.r",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "oled:SDA",
+      "esp:D21",
+      "blue",
+      []
+    ],
+    [
+      "oled:SCL",
+      "esp:D22",
+      "purple",
+      []
+    ],
+    [
+      "oled:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "oled:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "esp:RX2",
+      "led_z1:DIN",
+      "violet",
+      []
+    ],
+    [
+      "led_z1:DOUT",
+      "led_z2:DIN",
+      "violet",
+      []
+    ],
+    [
+      "led_z2:DOUT",
+      "led_z4:DIN",
+      "violet",
+      []
+    ],
+    [
+      "led_z1:VDD",
+      "esp:VIN",
+      "red",
+      []
+    ],
+    [
+      "led_z1:VSS",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "led_z2:VDD",
+      "esp:VIN",
+      "red",
+      []
+    ],
+    [
+      "led_z2:VSS",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "led_z4:VDD",
+      "esp:VIN",
+      "red",
+      []
+    ],
+    [
+      "led_z4:VSS",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "sirene:2",
+      "esp:TX2",
+      "orange",
+      []
+    ],
+    [
+      "sirene:1",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "camera:PWM",
+      "esp:D18",
+      "orange",
+      []
+    ],
+    [
+      "camera:V+",
+      "esp:VIN",
+      "red",
+      []
+    ],
+    [
+      "camera:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "relais:IN",
+      "esp:D19",
+      "orange",
+      []
+    ],
+    [
+      "relais:VCC",
+      "esp:VIN",
+      "red",
+      []
+    ],
+    [
+      "relais:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "relais:COM",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "relais:NO",
+      "r_projo:1",
+      "yellow",
+      []
+    ],
+    [
+      "r_projo:2",
+      "projecteur:A",
+      "yellow",
+      []
+    ],
+    [
+      "projecteur:C",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "esp:TX0",
+      "$serialMonitor:RX",
+      "",
+      []
+    ],
+    [
+      "esp:RX0",
+      "$serialMonitor:TX",
+      "",
+      []
+    ]
+  ],
+  "dependencies": {},
+  "serialMonitor": {
+    "display": "always",
+    "newline": "lf"
+  }
+}
