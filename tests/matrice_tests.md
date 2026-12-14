@@ -13,6 +13,6 @@
 | T5 | — | Cas spécifique : intrus sur Z4 (passagers) | Recommandation **sans sirène** | | | P3 |
 | T6 | E6 | Commande invalide : JSON malformé, zone inconnue, action non autorisée, seuil hors de 0 à 1 | Commande rejetée, `ack` à `false`, entrée au journal | | | P2 + P3 |
 | T7 | — | Donnée incohérente : score > 1, score différent de 0,5 son + 0,5 rf, capteur figé pendant 60 s | Donnée rejetée, événement `DONNEE_REJETEE` | | | P2 + P3 |
-| T8 | E2, E4 | Perte réseau : broker coupé pendant une détection rouge | Alarme locale maintenue, nœud « hors ligne » en moins de 30 s, reconnexion automatique | | | P2 |
+| T8 | E2, E4 | Perte réseau : broker coupé pendant une détection rouge | Alarme locale maintenue, nœud « hors ligne » en moins de 30 s, zones figées sur leur dernier état et « Exécuter » suspendu, reconnexion automatique | | | P2 |
 | T9 | E5 | Redémarrage : reset de l'ESP32 | Seuils et état restaurés depuis la NVS en moins de 15 s | | | P2 |
 | T10 | — | Logique de décision : `pytest tests/` | Les 15 cas de référence passent | | | P3 |

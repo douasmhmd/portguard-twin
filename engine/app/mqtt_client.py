@@ -1,4 +1,4 @@
-"""Client MQTT du moteur (P3) : connexion TLS à HiveMQ Cloud, abonnements, publication.
+"""Client MQTT du moteur (P3) : connexion TLS au broker (EMQX Cloud), abonnements, publication.
 
 Contrat : docs/contrat_mqtt.md, section 1. Le moteur ne s'abonne qu'aux topics dont il a
 besoin (jamais à `cmd`, qu'il publie lui-même) : principe du moindre privilège.

@@ -23,7 +23,7 @@ def verifier_config(config: dict) -> dict:
         raise ConfigInvalide("; ".join(erreurs))
 
     for nom in ("poids_son", "poids_rf", "tolerance_score", "seuil_detection", "seuil_intrus",
-                "lectures_confirmation", "rid_validite_s", "ack_timeout_s", "heartbeat_s",
+                "lectures_confirmation", "rid_validite_s", "ack_timeout_s", "delai_grace_auto_s", "heartbeat_s",
                 "hors_ligne_apres_s", "capteur_fige_apres_s"):
         if not isinstance(config["regles"].get(nom), (int, float)):
             erreurs.append(f"règle absente ou non numérique : {nom}")

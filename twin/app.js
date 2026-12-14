@@ -179,7 +179,10 @@ function afficherRecommandations(etat) {
   const zonesAvecReco = new Set(recos.map((r) => r.zone));
   const suivies = Object.entries(etat.zones || {})
     .filter(([z, s]) => (s.couleur === "ORANGE" || s.couleur === "ROUGE") && !zonesAvecReco.has(z));
-  if (!recos.length && !suivies.length) {
+  // Zones où le moteur a déclenché sirène ou projecteur sans les avoir encore arrêtés (constat n° 5).
+  const dissuasion = etat.dissuasion || [];
+  const suiviesZones = new Set(suivies.map(([z]) => z));
+  if (!recos.length && !suivies.length && !dissuasion.length) {
     conteneur.appendChild(el("p", "vide", "Aucune recommandation en attente."));
     return;
   }
@@ -190,6 +193,17 @@ function afficherRecommandations(etat) {
     titre.appendChild(el("span", `badge ${s.couleur}`, STATUTS[s.statut] || s.statut));
     carte.appendChild(titre);
     carte.appendChild(el("p", "justification", "Réponse exécutée. La zone reste en alerte : surveillance en cours jusqu'au départ du drone."));
+    if (dissuasion.includes(zone)) carte.appendChild(piedArret(etat, zone));
+    conteneur.appendChild(carte);
+  }
+  for (const zone of dissuasion.filter((z) => !suiviesZones.has(z))) {
+    const carte = el("article", "reco ORANGE");
+    const titre = el("div", "reco-titre");
+    titre.appendChild(el("span", "", `${zone} · ${NOMS_ZONES[zone] || ""}`));
+    titre.appendChild(el("span", "badge ORANGE", "Dissuasion active"));
+    carte.appendChild(titre);
+    carte.appendChild(el("p", "justification", "La sirène ou le projecteur déclenchés pour cette zone n'ont pas encore été arrêtés."));
+    carte.appendChild(piedArret(etat, zone));
     conteneur.appendChild(carte);
   }
   for (const reco of recos) {
@@ -230,12 +244,14 @@ function afficherRecommandations(etat) {
       bouton.addEventListener("click", () => executer(reco.id, bouton, pied));
       pied.appendChild(bouton);
       if (horsLigne(etat, reco.zone)) {
-        pied.appendChild(el("span", "note", "Capteur hors ligne : données figées, la commande risque d'échouer."));
-      }
-      if (commande && commande.statut === "echec") {
+        // Le moteur refuse d'exécuter sur des données figées (constat n° 7) : le bouton l'annonce.
+        bouton.disabled = true;
+        bouton.textContent = "Exécution suspendue";
+        pied.appendChild(el("span", "note", "Capteur hors ligne : exécution suspendue jusqu'à son retour (données figées)."));
+      } else if (commande && commande.statut === "echec") {
         pied.appendChild(el("span", "badge ROUGE", `Échec de ${commande.id} (voir le journal)`));
       } else if (reco.mode === "automatique") {
-        pied.appendChild(el("span", "note", "Zone en réponse automatique"));
+        pied.appendChild(el("span", "note", "Réponse automatique : elle part seule si aucun Remote ID ami n'arrive dans les secondes qui suivent."));
       }
     }
     carte.appendChild(pied);
@@ -261,7 +277,9 @@ function afficherCommandes(etat) {
     } else {
       li.appendChild(el("span", "badge GRIS", "En attente"));
     }
-    const cible = reco ? `${reco.zone} · ${NOMS_ZONES[reco.zone] || ""}` : c.recommandation;
+    // Une commande sans recommandation est un arrêt de la dissuasion (constat n° 5).
+    const cible = reco ? `${reco.zone} · ${NOMS_ZONES[reco.zone] || ""}`
+      : c.recommandation === null ? "Arrêt de la sirène et du projecteur" : c.recommandation;
     li.appendChild(el("span", "", `${c.id} · ${cible}`));
     liste.appendChild(li);
   }
@@ -328,15 +346,42 @@ function afficherFlotte(etat) {
 // ------------------------------------------------------------------ commande opérateur
 
 function executer(recoId, bouton, pied) {
+  envoyer({ type: "executer", reco_id: recoId }, bouton, pied);
+}
+
+// Deux messages possibles vers le moteur (backbone, section 10) : « executer » et « arreter ».
+function envoyer(message, bouton, pied) {
   if (modeExemple || !ws || ws.readyState !== WebSocket.OPEN) {
     if (!pied.querySelector(".note")) {
       pied.appendChild(el("span", "note", "Mode exemple : le moteur n'est pas connecté, aucune commande n'est envoyée."));
     }
     return;
   }
-  ws.send(JSON.stringify({ type: "executer", reco_id: recoId }));
+  ws.send(JSON.stringify(message));
   bouton.disabled = true;
   bouton.textContent = "Envoi…";
+}
+
+// Pied de carte « Arrêter la sirène et le projecteur » : suit la dernière commande d'arrêt.
+function piedArret(etat, zone) {
+  const pied = el("div", "reco-pied");
+  const arrets = (etat.commandes || []).filter((c) => c.recommandation === null);
+  const dernier = arrets.length ? arrets[arrets.length - 1] : null;
+  if (dernier && dernier.statut === "envoyee") {
+    pied.appendChild(el("span", "", `Arrêt ${dernier.id} envoyé, en attente de l'accusé de réception…`));
+    return pied;
+  }
+  const bouton = el("button", "executer arreter", dernier && dernier.statut === "echec" ? "Réessayer l'arrêt" : "Arrêter la sirène et le projecteur");
+  bouton.type = "button";
+  bouton.addEventListener("click", () => envoyer({ type: "arreter", zone }, bouton, pied));
+  pied.appendChild(bouton);
+  if (horsLigne(etat, zone)) {
+    bouton.disabled = true;
+    pied.appendChild(el("span", "note", "Capteur hors ligne : arrêt impossible jusqu'à son retour."));
+  } else if (dernier && dernier.statut === "echec") {
+    pied.appendChild(el("span", "badge ROUGE", `Échec de ${dernier.id} (voir le journal)`));
+  }
+  return pied;
 }
 
 // ------------------------------------------------------------------ connexion au moteur

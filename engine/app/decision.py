@@ -158,7 +158,8 @@ def decider(entree: dict, config: dict) -> dict:
     # R5 : présence détectée mais risque faible -> vérification.
     return _sortie(
         zone, SUSPECT, ORANGE, risque, conf_zone["reponse_suspect"], "validation",
-        f"{base} · risque {fmt(risque)} < {fmt(regles['seuil_intrus'])}",
+        # « sous le seuil » plutôt que « < » : le journal remplace « < » par « ? » (constat n° 6).
+        f"{base} · risque {fmt(risque)} sous le seuil d'intrus {fmt(regles['seuil_intrus'])}",
         config,
     )
 
