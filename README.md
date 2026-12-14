@@ -11,7 +11,7 @@ Projet IoT · 2026-2027
 ```
  Nœuds virtuels Python ─┐
  (zones Z3, Z5)         ▼
- ESP32 (Wokwi) ◀──────▶ HiveMQ Cloud ◀──────▶ Moteur FastAPI ◀── WebSocket ──▶ Digital twin web
+ ESP32 (Wokwi) ◀──────▶ EMQX Cloud   ◀──────▶ Moteur FastAPI ◀── WebSocket ──▶ Digital twin web
  capteurs, actionneurs   broker MQTT (TLS)    décision + SQLite                 carte + bouton Exécuter
 ```
 
@@ -40,7 +40,7 @@ Règle : aucune valeur métier écrite en dur dans le code, et aucune règle rec
 
 | Dossier | Contenu | Responsable |
 |---|---|---|
-| `docs/` | Note de cadrage, répartition, contrat MQTT, mise en place HiveMQ (`hivemq.md`), rapport, PPT | P1 (contrat et HiveMQ : P3) |
+| `docs/` | Note de cadrage, répartition, contrat MQTT, mise en place du broker EMQX (`emqx.md`), rapport, PPT | P1 (contrat et broker : P3) |
 | `config/` | `port_config.json` : zones, flotte, actions, règles | P3 (validé par P2, P3, P4) |
 | `firmware/` | Sketch ESP32, `diagram.json` Wokwi, bibliothèques | P2 |
 | `engine/` | Moteur de décision FastAPI, base SQLite, faux ESP32 de test (`outils/`) | P3 |
@@ -50,7 +50,7 @@ Règle : aucune valeur métier écrite en dur dans le code, et aucune règle rec
 
 ## Démarrage rapide
 
-1. Copier `.env.example` en `.env` et renseigner les identifiants HiveMQ (fournis par P3, jamais commités).
+1. Copier `.env.example` en `.env` et renseigner l'adresse du broker EMQX et les identifiants (fournis en privé, jamais commités).
 2. **Firmware** : ouvrir le projet Wokwi (lien dans `firmware/README.md`) et lancer la simulation.
 3. **Moteur et twin** :
    ```bash

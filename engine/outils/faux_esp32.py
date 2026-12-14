@@ -5,19 +5,25 @@ télémétrie, le Remote ID et le statut (avec LWT), reçoit les commandes sur
 `portguard/esp01/cmd` et répond par un `ack`. Il sert à prouver le scénario de la règle
 d'or avant que le firmware d'Omar soit prêt, et à produire des preuves pour tests/preuves/.
 
-Identifiants : MQTT_USER_ESP01 et MQTT_PASS_ESP01 dans le .env (à créer sur HiveMQ, voir
-docs/hivemq.md). Pour un broker local sans TLS : MQTT_TLS=0.
+Identifiants : MQTT_USER_ESP01 et MQTT_PASS_ESP01 dans le .env (à créer sur EMQX Cloud, voir
+docs/emqx.md). Pour un broker local sans TLS : MQTT_TLS=0.
+
+Comme un vrai capteur, les valeurs bougent un peu (± 0,01) : sinon le moteur les rejette
+au bout de 60 s comme « capteur figé ».
 
 Exemples (depuis la racine du dépôt) :
   python engine/outils/faux_esp32.py --scenario intrus_z2
   python engine/outils/faux_esp32.py --scenario intrus_z2 --sans-ack      # teste l'échec après 3 s
   python engine/outils/faux_esp32.py --scenario intrus_z4 --refuser       # ack ok=false
+  python engine/outils/faux_esp32.py --scenario ami_z1 --retard-rid 1     # constat n° 1 : pas de sirène
+  python engine/outils/faux_esp32.py --scenario intrus_z2 --puis calme --apres 20   # constat n° 5 : stop à la clôture
 """
 from __future__ import annotations
 
 import argparse
 import json
 import os
+import random
 import threading
 import time
 from pathlib import Path
@@ -33,6 +39,7 @@ SCENARIOS = {
     "intrus_z4": ({"Z4": (0.8, 0.8)}, {}),
     "suspect_z2": ({"Z2": (0.9, 0.1)}, {}),
     "ami_z2": ({"Z2": (0.7, 0.7)}, {"Z2": "D6"}),
+    "ami_z1": ({"Z1": (0.7, 0.7)}, {"Z1": "D1"}),
     "violation_z1": ({"Z1": (0.8, 0.8)}, {"Z1": "D6"}),
 }
 
@@ -48,6 +55,9 @@ def main() -> None:
     parseur.add_argument("--delai-ack", type=float, default=0.3, help="délai avant l'ack, en secondes")
     parseur.add_argument("--sans-ack", action="store_true", help="ne répond jamais aux commandes")
     parseur.add_argument("--refuser", action="store_true", help="répond ok=false (commande refusée)")
+    parseur.add_argument("--retard-rid", type=float, default=0, help="le Remote ID part N s après la télémétrie")
+    parseur.add_argument("--puis", choices=SCENARIOS, help="scénario joué ensuite (voir --apres)")
+    parseur.add_argument("--apres", type=float, default=20, help="bascule vers --puis après N s (défaut 20)")
     args = parseur.parse_args()
 
     racine = Path(__file__).resolve().parents[2]
@@ -96,13 +106,23 @@ def main() -> None:
         return
 
     telemetrie, rids = SCENARIOS[args.scenario]
-    fin, prochaine_telemetrie, prochain_rid = time.time() + args.duree, 0.0, 0.0
+    debut = time.time()
+    fin, prochaine_telemetrie, prochain_rid = debut + args.duree, 0.0, debut + args.retard_rid
+    bascule = debut + args.apres if args.puis else None
     print(f"scénario {args.scenario} pendant {args.duree:.0f} s (Ctrl+C pour arrêter)")
     try:
         while time.time() < fin:
             maintenant = time.time()
+            if bascule and maintenant >= bascule:
+                print(f"scénario {args.puis}")
+                anciennes = set(telemetrie)
+                telemetrie, rids = SCENARIOS[args.puis]
+                # les zones de l'ancien scénario redeviennent calmes
+                telemetrie = {**{z: (0.1, 0.1) for z in anciennes}, **telemetrie}
+                bascule, prochaine_telemetrie = None, 0.0
             if maintenant >= prochaine_telemetrie:  # signal de vie toutes les 10 s (contrat)
                 for zone, (son, rf) in telemetrie.items():
+                    son, rf = (round(min(1.0, max(0.0, v + random.uniform(-0.01, 0.01))), 2) for v in (son, rf))
                     score = round(0.5 * son + 0.5 * rf, 4)
                     client.publish(topic("telemetry"), json.dumps(
                         {"node": "esp01", "zone": zone, "son": son, "rf": rf, "score": score,

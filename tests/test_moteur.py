@@ -133,6 +133,9 @@ def test_zone_rouge_diffusee_immediatement(banc):
 def test_z1_intrus_mode_automatique_sans_clic(banc):
     banc.telemetrie("Z1", 0.6, 0.6)  # risque 0,57
     assert banc.etat()["zones"]["Z1"]["statut"] == "intrus"
+    assert banc.publies == []  # délai de grâce : un Remote ID ami peut encore arriver (constat n° 1)
+    banc.horloge.avancer(CONFIG["regles"]["delai_grace_auto_s"])
+    banc.moteur.tick()
     topic, charge, _ = banc.publies[0]
     assert topic == "portguard/esp01/cmd" and charge["zone"] == "Z1"
     assert charge["actions"] == ["servo", "sirene", "projecteur"]
@@ -246,14 +249,17 @@ def test_t5_intrus_z4_sans_sirene(banc):
     assert charge["zone"] == "Z4" and charge["actions"] == ["servo", "led"]
 
 
-def test_servo_vise_la_zone_au_risque_le_plus_eleve(banc):
+def test_commande_vise_la_zone_de_la_recommandation(banc):
+    """Constat n° 4 : avant, le servo de Z2 visait Z4 (risque plus élevé) et emportait toute la commande."""
     banc.telemetrie("Z2", 0.8, 0.64)    # Z2 : risque 0,65
     banc.telemetrie("Z4", 0.95, 0.95)   # Z4 : risque 0,76
     banc.moteur.executer("R1")          # recommandation de Z2
     charge = banc.publies[0][1]
-    assert charge["zone"] == "Z4"
-    assert "servo" in charge["actions"]
-    assert "sirene" not in charge["actions"]  # jamais d'action interdite dans la zone visée
+    assert charge["zone"] == "Z2"
+    assert charge["actions"] == ["servo", "sirene", "projecteur"]
+    banc.moteur.executer("R2")          # recommandation de Z4 : sa propre commande
+    charge = banc.publies[1][1]
+    assert charge["zone"] == "Z4" and charge["actions"] == ["servo", "led"]  # jamais de sirène en Z4
 
 
 def test_plusieurs_remote_id_la_pire_sortie_gagne(banc):

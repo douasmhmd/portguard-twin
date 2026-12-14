@@ -4,6 +4,25 @@
 > Ce qui marche : scénario de la règle d'or (intrus Z2 → Exécuter → commande → `ack` affiché en **320 ms**), violation, suspect, échec d'`ack` après 3 s avec bouton « Réessayer », nœud hors ligne, zone passagers sans sirène.
 > Ce qui suit est à transformer en issues GitHub. Aucun de ces points n'a été corrigé dans le code d'un autre membre.
 
+## Suivi (14/12/2026)
+
+Ziyad étant pris, Mohamed a repris la partie moteur sur la branche `feat/moteur-constats`. Chaque correction est couverte par `tests/test_constats.py`.
+
+| # | État | Correction |
+|---|---|---|
+| 1 | Corrigé | Délai de grâce `delai_grace_auto_s` (3 s, dans `port_config.json`) avant une réponse automatique quand la zone n'a aucun Remote ID ; immédiate si `UNKNOWN` ; le délai repart au retour d'un nœud. Backbone, section 7 |
+| 2 | Corrigé (Omar, PR #4) | Boutons en bascule, Remote ID republié toutes les 3 s |
+| 3 | Corrigé | Mesure retirée après `hors_ligne_apres_s` sans télémétrie de la zone. Backbone, section 5 |
+| 4 | Corrigé | La commande vise la zone de la recommandation, servo compris. Backbone, section 6 ; contrat v0.5 |
+| 5 | Corrigé | Message twin `arreter`, commande `stop`, `stop` automatique à la clôture, champ `dissuasion` de l'état, bouton dans le twin. Backbone, sections 6 et 10 |
+| 6 | Corrigé | Justification « risque 0,45 sous le seuil d'intrus 0,5 » au lieu de « < » |
+| 7 | Corrigé | Zones d'un nœud hors ligne figées sur leur dernier état, sans nouvelle décision ; « Exécuter » refusé (bouton « Exécution suspendue » dans le twin). Backbone, section 5 |
+| 8 | Corrigé | Champ `mesures` dans l'état ; le twin affiche « Son · RF · score » |
+
+À valider par Omar : le contrat v0.5 (zone de `cmd`, commande `stop`), sans changement côté firmware.
+
+## Constats d'origine (12/12/2026)
+
 | # | Constat | Impact en démo | Proposition | Pour |
 |---|---|---|---|---|
 | 1 | **La réponse automatique de Z1 part avant que le Remote ID arrive.** La télémétrie arrive avant le message `rid`, donc le moteur voit d'abord un intrus sans Remote ID et déclenche sirène et projecteur. Observé : D6 sur Z1 a d'abord provoqué la commande automatique C2, puis la violation. | Fausse alarme sirène sur le terminal énergie, même pour D1 qui y est autorisé. | Délai de grâce d'environ 1 s (ou `rid_validite_s`) avant une réponse **automatique** sans Remote ID. À ajouter au backbone, section 5, puis au moteur. | Ziyad, validation de l'équipe |
@@ -24,3 +43,9 @@ Captures dans `tests/preuves/`, toutes faites avec le **faux ESP32** (avant l'in
 - `prealable_T6_T8_echec_ack_Z4_sans_sirene_virt01_hors_ligne.png`
 - `prealable_T8_esp01_hors_ligne_zones_figees.png` (LWT de `esp01` après une coupure brutale)
 - `prealable_T8b_commande_pendant_coupure_echec.png` (clic sur Exécuter pendant la coupure : commande C1 envoyée, échec affiché après 3 s, bouton « Réessayer »)
+
+Après les corrections du 14/12/2026 (même banc, faux ESP32) :
+- `prealable_C1_D1_sur_Z1_sans_fausse_alarme.png` (Remote ID de D1 arrivé 1 s après la télémétrie : Z1 « ami », aucune commande)
+- `prealable_C5_bouton_arreter_la_sirene.png` (sirène déclenchée sur Z2 : bouton « Arrêter la sirène et le projecteur », valeurs des capteurs dans les zones)
+- `prealable_C5_stop_automatique_a_la_cloture.png` (le drone part : incident clos, `stop` envoyé et acquitté sans clic)
+- `prealable_C7_capteur_hors_ligne_execution_suspendue.png` (coupure brutale de l'ESP32 : zones figées, bouton « Exécution suspendue », exécution refusée par le moteur ; remplace `prealable_T8b`)

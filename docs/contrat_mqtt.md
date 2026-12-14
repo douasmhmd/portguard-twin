@@ -1,12 +1,12 @@
-# Contrat de messages PortGuard Twin, v0.2
+# Contrat de messages PortGuard Twin, v0.5
 
 > Fichier partagé. Toute modification passe par une pull request validée par **P2, P3 et P4**.
 > Les règles métier (zones, drones, décisions) sont dans [`backbone.md`](backbone.md) et `config/port_config.json`.
 > À figer en version v1 lors de la réunion du jour 1.
 
-## 1. MQTT (broker HiveMQ Cloud, TLS, port 8883)
+## 1. MQTT (broker EMQX Cloud, TLS, port 8883)
 
-Préfixe de tous les topics : `portguard/`. Horodatage `ts` en secondes Unix.
+Préfixe de tous les topics : `portguard/` (variable `TOPIC_PREFIX` du `.env`, la même pour le moteur, les nœuds virtuels et le firmware). Horodatage `ts` en secondes Unix. Mise en place du broker : [`emqx.md`](emqx.md).
 
 | Topic | Émetteur → récepteur | QoS | Retenu |
 |---|---|---|---|
@@ -55,10 +55,12 @@ Envoyée quand le niveau local change (après 3 lectures de confirmation), plus 
 ```json
 {"id": "C1", "type": "action", "zone": "Z2", "actions": ["servo", "sirene", "projecteur"], "ts": 1765480003}
 {"id": "C2", "type": "config", "seuil_orange": 0.4, "seuil_rouge": 0.7, "ts": 1765480010}
+{"id": "C3", "type": "action", "zone": "Z2", "actions": ["stop"], "ts": 1765480030}
 ```
 
 - Seules les actions **physiques** sont envoyées : `servo`, `sirene`, `projecteur`, `led`, `stop`. Les actions opérateur (`alerte_pc`, `retour_base`…) restent dans le moteur et le twin.
-- `zone` : `Z1`, `Z2` ou `Z4`. C'est la **zone visée par le servo** : quand plusieurs zones sont en alerte, le moteur vise celle au risque le plus élevé (backbone, section 6). La sirène et le projecteur ne dépendent pas de la zone.
+- `zone` : `Z1`, `Z2` ou `Z4`. C'est **la zone de la recommandation exécutée** : servo et LED la visent (v0.5, constat n° 4 ; backbone, section 6). La sirène et le projecteur ne dépendent pas de la zone.
+- `stop` (v0.5, constat n° 5) : envoyé seul, à la demande de l'opérateur ou à la clôture d'un incident qui avait déclenché sirène ou projecteur. `zone` est celle de l'incident ; l'ESP32 arrête sirène, projecteur et LED.
 - Le moteur n'envoie jamais une action interdite dans la zone visée (par exemple pas de `sirene` quand la zone est Z4).
 - Le moteur ne met **jamais une commande en file d'attente** : si le broker est injoignable, la commande est marquée en échec et l'opérateur réessaie. Une commande qui arrive de la file est donc toujours récente.
 - Règles de rejet : [`backbone.md`, section 8](backbone.md#8-validation-des-données-et-des-commandes).
@@ -83,7 +85,7 @@ Sans `ack` après 3 s, le moteur marque la commande en échec. Un `ack` tardif `
 
 Adresse : `ws://localhost:8000/ws`. Le format complet du message d'état est défini dans [`backbone.md`, section 10](backbone.md#10-le-message-détat-envoyé-au-twin), avec un exemple réel dans `twin/etat_exemple.json`.
 
-Le twin envoie un seul type de message : `{"type": "executer", "reco_id": "R1"}`.
+Le twin envoie deux types de message (backbone, section 10) : `{"type": "executer", "reco_id": "R1"}` et, depuis v0.5, `{"type": "arreter", "zone": "Z2"}`.
 
 ## Historique des versions
 
@@ -93,3 +95,4 @@ Le twin envoie un seul type de message : `{"type": "executer", "reco_id": "R1"}`
 | v0.2 | 11/12/2026 | Flotte D1 à D7, boutons B1 à B4, actions physiques seulement, renvoi au backbone | |
 | v0.3 (proposition P3) | 11/12/2026 | Précisions issues du codage du moteur : sens de `zone` dans `cmd`, pas de file d'attente des commandes, `ack` tardif et doublon, règles de réception. Aucun champ ajouté ni retiré. | P2 (firmware conforme) ; à valider par P4 |
 | v0.4 (proposition P2) | 13/12/2026 | Boutons B1 à B3 en bascule, Remote ID republié toutes les 3 s, zone recalculée à chaque publication (constat n° 2). Aucun champ ajouté ni retiré. | à valider par P3 et P4 |
+| v0.5 (proposition P4, partie moteur reprise) | 14/12/2026 | Broker EMQX Cloud. `zone` de `cmd` = zone de la recommandation (constat n° 4). Commande `stop` envoyée par le moteur et message twin `arreter` (constat n° 5). Aucun changement côté firmware : `stop` et les zones Z1, Z2, Z4 sont déjà acceptés. | à valider par P2 |

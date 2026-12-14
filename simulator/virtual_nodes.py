@@ -18,7 +18,7 @@ Lancer depuis la racine du dépôt :
   python simulator/virtual_nodes.py --interactif      # changer de scénario en direct pendant la démo
 
 Identifiants dans le .env : MQTT_HOST, MQTT_PORT, MQTT_USER_VIRT, MQTT_PASS_VIRT, TOPIC_PREFIX.
-MQTT_TLS=0 seulement pour un broker local de test (jamais avec HiveMQ Cloud).
+MQTT_TLS=0 seulement pour un broker local de test (jamais avec EMQX Cloud).
 """
 from __future__ import annotations
 
