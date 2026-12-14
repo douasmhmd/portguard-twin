@@ -71,6 +71,22 @@ inline float normaliserAdc(int brut, int maximum = 4095) {
   return arrondi2(borner01((float)brut / (float)maximum));
 }
 
+// Bruit de mesure de ±0,01 (demande de P4). Un potentiomètre de Wokwi immobile donne toujours
+// exactement la même valeur, que le moteur rejette comme « capteur figé » après 60 s ; un vrai
+// capteur bouge toujours un peu. `pas` vaut -1, 0 ou +1 (tirage aléatoire dans le firmware).
+// Près des bornes, le bruit est centré sur 0,99 (ou 0,01) : un potentiomètre à fond donne 0,98, 0,99
+// ou 1,00, soit trois valeurs comme ailleurs. Avec deux valeurs seulement (0,99 ou 1,00), le moteur
+// rejetait encore une zone à fond dans environ 1,5 % des maintiens de 4 minutes (simulation).
+const float BRUIT_MESURE = 0.01f;
+inline float ajouterBruit(float valeur, int pas) {
+  if (pas > 1) pas = 1;
+  if (pas < -1) pas = -1;
+  float centre = borner01(valeur);
+  if (centre > 1.0f - BRUIT_MESURE) centre = 1.0f - BRUIT_MESURE;
+  if (centre < BRUIT_MESURE) centre = BRUIT_MESURE;
+  return arrondi2(borner01(centre + (float)pas * BRUIT_MESURE));
+}
+
 // score = 0,5 × son + 0,5 × rf (backbone, section 4)
 inline float calculerScore(float son, float rf) {
   return arrondi2(borner01(POIDS_SON * son + POIDS_RF * rf));

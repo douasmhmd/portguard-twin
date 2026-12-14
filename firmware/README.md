@@ -8,7 +8,7 @@ Lien du projet Wokwi : **à compléter** (une fois le projet créé, voir « Mis
 |---|---|
 | `sketch.ino` | Firmware : WiFi, MQTT TLS, capteurs, boutons, commandes, actionneurs, NVS, OLED |
 | `logique.h` | Règles pures, sans Arduino : score, niveau local, confirmation sur 3 lectures, zone du Remote ID, validation des commandes, format des messages. Testé sur PC |
-| `ca_cert.h` | Certificat racine public de HiveMQ Cloud (ISRG Root X1, Let's Encrypt). Ce n'est pas un secret |
+| `ca_cert.h` | Certificats racines publics : DigiCert Global Root G2 et Global Root CA (EMQX Cloud, broker de l'équipe), ISRG Root X1 (Let's Encrypt, en secours). Ce ne sont pas des secrets |
 | `diagram.json` | Câblage Wokwi (tableau ci-dessous) |
 | `libraries.txt` | Bibliothèques à déclarer dans Wokwi |
 | `secrets.example.h` | Modèle d'identifiants. Le copier en `secrets.h`, qui n'est jamais commité. Facultatif : sans lui, mode démo |
@@ -29,7 +29,7 @@ Lien du projet Wokwi : **à compléter** (une fois le projet créé, voir « Mis
 | Mode | Quand | Ce qui se passe |
 |---|---|---|
 | **Démo** | pas de fichier `secrets.h` | Aucun réseau. Tout réagit en local : potentiomètres → score, LED, OLED ; zone `ROUGE` → alarme locale tout de suite ; B1 à B3 → Remote ID ; commandes tapées dans le moniteur série → servo, sirène, projecteur, LED. Les messages qui seraient publiés s'affichent avec le préfixe `[demo]`. |
-| **Connecté** | `secrets.h` présent (copie de `secrets.example.h` avec l'adresse du cluster et le mot de passe `esp01` fournis **en privé** par P3) | WiFi `Wokwi-GUEST`, MQTT TLS vers HiveMQ. Le moniteur série affiche les messages publiés (`->`) et reçus (`<-`). |
+| **Connecté** | `secrets.h` présent (copie de `secrets.example.h` avec l'adresse du broker, l'identifiant, son mot de passe et le préfixe des topics, partagés **en privé**) | WiFi `Wokwi-GUEST`, MQTT TLS (port 8883) vers EMQX Cloud, le broker de l'équipe. Le moniteur série affiche les messages publiés (`->`) et reçus (`<-`). |
 
 **WiFi en mode connecté.** Au démarrage, le moniteur série affiche dans l'ordre :
 
@@ -72,9 +72,21 @@ Les boutons répondent aussi au clavier quand le schéma a le focus : touches **
 
 Avec le WiFi actif, seules les broches ADC1 (32 à 39) lisent l'analogique. Les potentiomètres sont donc tous sur ces broches. Les boutons sont câblés entre la broche et GND (`INPUT_PULLUP`). Dans le schéma, chaque pièce porte une étiquette (zone et rôle), et les alimentations des potentiomètres et la masse des boutons sont reliées en chaîne pour limiter les fils.
 
+### Se connecter à EMQX Cloud
+
+Le broker de l'équipe est un déploiement EMQX Cloud Serverless (géré par Omar, P2). Adresse, identifiants et mots de passe sont partagés **en privé**.
+
+1. Console EMQX Cloud, page **Overview** du déploiement : l'adresse (*Connection Information*) et le port **8883** (MQTT over TLS). Serverless n'accepte ni le port 1883 ni les connexions anonymes.
+2. **Access Control > Authentication** : un identifiant et un mot de passe par client (ESP32, moteur, nœuds virtuels, faux ESP32).
+3. **Access Control > Authorization** : chaque identifiant a une règle **`portguard/#`**, publication et abonnement autorisés. Les topics restent ceux du contrat (`portguard/esp01/telemetry`, `portguard/esp01/cmd`…) : sans cette règle, EMQX ignore les messages sans erreur visible.
+4. Dans Wokwi, `secrets.h` (copie de `secrets.example.h`) avec l'adresse, l'identifiant de l'ESP32, son mot de passe et `TOPIC_PREFIX "portguard"`. Le moniteur série doit afficher `MQTT connecté en tant que <identifiant>, topics portguard/esp01/...`.
+5. Côté PC, le `.env` du moteur et du twin a le même `MQTT_HOST`, `MQTT_PORT=8883` et `TOPIC_PREFIX=portguard` (voir `.env.example`). Chaque programme se connecte avec un identifiant client (*client id*) différent : `esp01` pour l'ESP32.
+
+En cas de refus, le moniteur série affiche le code et sa cause : `-2` (adresse, port ou certificat), `4` (mot de passe), `5` (identifiant non autorisé).
+
 ## Comportement
 
-**Mesure.** Toutes les 200 ms : son et RF de chaque zone (moyenne de 4 lectures ADC, ramenée entre 0 et 1, 2 décimales), `score = 0,5 × son + 0,5 × rf`, niveau local `VERT` / `ORANGE` / `ROUGE` avec les seuils locaux (0,4 et 0,7 par défaut). Un changement de niveau est **confirmé après 3 lectures identiques** (0,6 s), puis publié sur `telemetry`. Signal de vie : les 3 zones toutes les 10 s, et dès la (re)connexion.
+**Mesure.** Toutes les 200 ms : son et RF de chaque zone (moyenne de 4 lectures ADC, ramenée entre 0 et 1, 2 décimales, plus un **bruit de mesure de ±0,01**), `score = 0,5 × son + 0,5 × rf`, niveau local `VERT` / `ORANGE` / `ROUGE` avec les seuils locaux (0,4 et 0,7 par défaut). Un changement de niveau est **confirmé après 3 lectures identiques** (0,6 s), puis publié sur `telemetry`. Signal de vie : les 3 zones toutes les 10 s, et dès la (re)connexion.
 
 **Remote ID en bascule** (constat d'intégration n° 2). Un appui sur B1, B2 ou B3 lance la diffusion du Remote ID, un second appui l'arrête, un appui sur un autre bouton change de drone. Tant qu'il est actif, le Remote ID est republié **toutes les 3 s** (il expire après 5 s côté moteur), et affiché sur l'OLED.
 - Zone envoyée : celle au **score le plus élevé**, recalculée à chaque publication, pour que le drone « suive » le potentiomètre qu'on monte. Si aucune zone n'atteint le seuil de détection (0,4), le drone garde sa dernière zone (drone posé). S'il n'en a pas encore, rien n'est publié tant qu'aucune zone ne détecte. Pour éviter le va-et-vient, il ne change de zone que si la nouvelle dépasse l'ancienne d'au moins 0,1.
@@ -119,6 +131,7 @@ L'`ack` d'une commande tapée dans la console reste dans la console (`[console] 
 | `redemarrer` | `ESP.restart()` : vérifier que seuils et état reviennent de la NVS | T9 |
 | `test hors_plage` | Publie une télémétrie Z2 avec `score` 1,2 : le moteur doit la rejeter | T7 |
 | `test incoherent` | Publie `son` 0,1, `rf` 0,1, `score` 0,9 : le moteur doit la rejeter | T7 |
+| `bruit off` / `bruit on` | Coupe ou rétablit le bruit de mesure de ±0,01 (actif au démarrage) | T7 |
 
 ## Tests
 
@@ -139,9 +152,11 @@ Test T6 avec l'ESP32 en marche (identifiant du moteur dans le `.env`) : `python 
 | T1 nominal | B3 ou aucun bouton, monter `son_z2` et `rf_z2` à fond, Exécuter dans le twin : servo à 90°, sirène, projecteur, `ack` |
 | T2 / T3 | B2 (D6) puis monter Z2 → ami ; monter Z1 à la place → violation |
 | T6 | `python firmware/outils/commandes_test.py` |
-| T7 | Commandes série `test hors_plage` et `test incoherent` |
+| T7 | Commandes série `test hors_plage` et `test incoherent`. Capteur figé : `bruit off`, monter Z2 au-dessus de 0,4 et ne plus toucher les potentiomètres pendant environ 70 s (le moteur rejette des valeurs identiques depuis plus de 60 s, reçues avec le signal de vie toutes les 10 s), puis `bruit on` |
 | T8 | Zone rouge, puis commande série `panne` : alarme locale après 5 s, nœud hors ligne dans le twin, puis `reprise` |
-| T9 | Changer les seuils (commande `config`) et activer B2, puis bouton *reset* : tout revient |
+| T9 | Changer les seuils (commande `config`) et activer B2, puis bouton *reset* de l'ESP32 ou commande série `redemarrer` : tout revient. Pas le bouton d'arrêt de la simulation, qui efface la NVS |
+
+**Bruit de mesure.** Un potentiomètre de Wokwi immobile donne exactement la même valeur ; sans bruit, une zone laissée au-dessus de 0,4 plus de 60 s serait rejetée par le moteur comme « capteur figé ». Le firmware ajoute donc -0,01, 0 ou +0,01 au son et à la RF à chaque lecture (comme un vrai capteur), et le score est calculé sur ces valeurs. Près des bornes, le bruit est centré sur 0,99 ou 0,01 : un potentiomètre à fond donne 0,98, 0,99 ou 1,00. Pendant la démo, il n'y a rien à faire ; `bruit off` sert seulement au test T7.
 
 ## Réponses de P2 aux constats d'intégration
 
@@ -166,6 +181,6 @@ Constats de `tests/constats_integration.md` (tests du 12/12 avec le faux ESP32) 
 
 ## Sécurité
 
-- Un projet Wokwi partagé est visible par toute personne qui a le lien. P3 crée donc pour l'ESP32 un identifiant HiveMQ **limité aux topics `portguard/esp01/...`**, à changer à la fin du projet.
+- Un projet Wokwi partagé est visible par toute personne qui a le lien. L'ESP32 utilise donc un identifiant dédié, **limité à ses topics** (`<préfixe>/esp01/...`, ou au moins `<préfixe>/#`), dont le mot de passe est à changer à la fin du projet.
 - Le TLS vérifie le certificat du broker (`ca_cert.h`). `TLS_VERIFIER 0` dans `secrets.h` ne sert qu'au dépannage.
 - Tout ce qui arrive sur `cmd` est traité comme non fiable : taille bornée, types vérifiés, `id` filtré avant d'être renvoyé dans l'`ack` (pas d'injection JSON), aucune donnée reçue recopiée dans `detail`.

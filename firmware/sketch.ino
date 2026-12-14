@@ -1,6 +1,6 @@
 // PortGuard Twin — firmware ESP32 (P2 · Omar Boulahjour)
 //
-// Rôle : lire son + RF des zones Z1, Z2, Z4, publier télémétrie et Remote ID sur HiveMQ,
+// Rôle : lire son + RF des zones Z1, Z2, Z4, publier télémétrie et Remote ID sur le broker MQTT,
 // exécuter les commandes validées par l'opérateur (servo, sirène, projecteur, LED) et
 // répondre par un accusé de réception. Alarme locale si le broker est injoignable.
 //
@@ -8,7 +8,8 @@
 // La logique (score, confirmation, validation, format JSON) est dans logique.h, testée sur PC.
 //
 // Fichiers du projet Wokwi : sketch.ino, logique.h, ca_cert.h, diagram.json, libraries.txt,
-// et secrets.h (copie de secrets.example.h, jamais commitée) pour se connecter à HiveMQ.
+// et secrets.h (copie de secrets.example.h, jamais commitée) pour se connecter au broker
+// (EMQX Cloud, broker de l'équipe, en TLS sur le port 8883).
 // Sans secrets.h, le firmware démarre en MODE DÉMO : tout réagit en local (potentiomètres,
 // LED, OLED, sirène, boutons, commandes tapées dans la console série), sans réseau.
 //
@@ -44,13 +45,20 @@
 #define MQTT_PASS ""
 #endif
 
-#include "ca_cert.h"   // certificat racine public de HiveMQ Cloud (pas un secret)
+#include "ca_cert.h"   // certificats racines publics du broker (pas des secrets)
 #include "logique.h"
 
 using namespace pg;
 
 #ifndef TLS_VERIFIER
 #define TLS_VERIFIER 1  // 1 : vérifie le certificat du broker (à garder pour la démo)
+#endif
+
+// Préfixe des topics, comme TOPIC_PREFIX dans le .env du moteur et du twin : les deux côtés
+// doivent avoir le même, « portguard » d'après le contrat. L'identifiant MQTT doit avoir le
+// droit de publier et de s'abonner sur <préfixe>/# (EMQX : Access Control > Authorization).
+#ifndef TOPIC_PREFIX
+#define TOPIC_PREFIX "portguard"
 #endif
 
 // ---- Câblage (firmware/README.md). ADC1 uniquement, car le WiFi est actif ----
@@ -65,11 +73,13 @@ const int PIN_RELAIS = 19;                      // projecteur
 const int PIN_SDA = 21, PIN_SCL = 22;           // OLED SSD1306
 
 // ---- Topics (docs/contrat_mqtt.md) ----
-const char* T_TELEMETRY = "portguard/esp01/telemetry";
-const char* T_RID = "portguard/esp01/rid";
-const char* T_STATUS = "portguard/esp01/status";
-const char* T_CMD = "portguard/esp01/cmd";
-const char* T_ACK = "portguard/esp01/ack";
+const char* T_TELEMETRY = TOPIC_PREFIX "/esp01/telemetry";
+const char* T_RID = TOPIC_PREFIX "/esp01/rid";
+const char* T_STATUS = TOPIC_PREFIX "/esp01/status";
+const char* T_CMD = TOPIC_PREFIX "/esp01/cmd";
+const char* T_ACK = TOPIC_PREFIX "/esp01/ack";
+// La file de sortie copie le topic dans 32 octets (MessageSortant) : préfixe de 15 caractères au plus.
+static_assert(sizeof(TOPIC_PREFIX "/esp01/telemetry") <= 32, "TOPIC_PREFIX trop long (15 caractères au plus)");
 
 // ---- Rythmes ----
 const unsigned long PERIODE_LECTURE_MS = 200;       // 3 lectures de confirmation = 0,6 s
@@ -129,6 +139,7 @@ volatile bool nouvelleConnexion = false;  // la boucle republie toutes les zones
 volatile bool panneSimulee = false;       // commande série "panne" (test T8)
 volatile bool demandeCoupure = false;     // la tâche réseau coupe la socket sans DISCONNECT
 volatile bool reconnecterVite = true;     // prochaine tentative sans attendre 5 s
+bool bruitActif = true;  // bruit de mesure ±0,01 ; commande série « bruit off » pour le test T7 (capteur figé)
 
 // Dernières commandes MQTT traitées : un doublon (QoS 1) reçoit le même ack sans être réexécuté.
 MemoireCommandes traitees;
@@ -269,7 +280,8 @@ void publierRid(bool forcer) {
 float lireCapteur(int pin) {
   long somme = 0;
   for (int k = 0; k < 4; k++) somme += analogRead(pin);
-  return normaliserAdc((int)(somme / 4));
+  float v = normaliserAdc((int)(somme / 4));
+  return bruitActif ? ajouterBruit(v, (int)random(-1, 2)) : v;  // random(-1, 2) : -1, 0 ou +1
 }
 
 void lireZones() {
@@ -408,6 +420,19 @@ void surMessage(char* topic, uint8_t* charge, unsigned int longueur) {
   if (xQueueSend(fileEntree, &m, 0) != pdTRUE) Serial.println("File de commandes pleine : commande ignorée");
 }
 
+// Explication des codes de PubSubClient, pour le dépannage dans le moniteur série.
+const char* motifRefusMqtt(int code) {
+  switch (code) {
+    case -4: return "pas de réponse du broker";
+    case -2: return "connexion TCP/TLS impossible : adresse, port 8883 ou certificat (ca_cert.h)";
+    case 1: case 2: return "protocole ou identifiant client refusé";
+    case 3: return "broker indisponible";
+    case 4: return "nom d'utilisateur ou mot de passe incorrect";
+    case 5: return "non autorisé : vérifier l'identifiant et ses droits (ACL)";
+    default: return "voir PubSubClient::state()";
+  }
+}
+
 bool connecterMqtt() {
   char horsLigne[64], enLigne[64];
   jsonStatut(horsLigne, sizeof horsLigne, false);
@@ -417,9 +442,10 @@ bool connecterMqtt() {
   // Session propre (clean session, demande de P3) : le broker ne garde aucune commande QoS 1
   // pendant que l'ESP32 est hors ligne, donc rien n'arrive en retard à la reconnexion.
   if (!mqtt.connect(MQTT_CLIENT_ID, MQTT_USER, MQTT_PASS, T_STATUS, 1, true, horsLigne, true)) {
-    Serial.printf("MQTT refusé (code %d), nouvel essai dans 5 s\n", mqtt.state());
+    Serial.printf("MQTT refusé (code %d : %s), nouvel essai dans 5 s\n", mqtt.state(), motifRefusMqtt(mqtt.state()));
     return false;
   }
+  Serial.printf("MQTT connecté en tant que %s, topics %s/esp01/...\n", MQTT_USER, TOPIC_PREFIX);
   mqtt.subscribe(T_CMD, 1);  // écouter les commandes avant de publier les mesures
   bool ok = mqtt.publish(T_STATUS, enLigne, true);
   Serial.printf("-> %s %s%s\n", T_STATUS, enLigne, ok ? "" : "  (ÉCHEC)");
@@ -623,6 +649,7 @@ void afficherEtat() {
     Serial.printf("WiFi %s, MQTT %s, panne simulée %d, démarrage n°%u\n",
                   WiFi.status() == WL_CONNECTED ? "ok" : "--", mqttConnecte ? "ok" : "--",
                   (int)panneSimulee, nbDemarrages);
+  Serial.printf("  bruit de mesure %s\n", bruitActif ? "actif (±0,01)" : "coupé (test capteur figé)");
   for (int i = 0; i < NB_ZONES; i++)
     Serial.printf("  %s son %.2f rf %.2f score %.2f %s\n", ZONES[i], zones[i].son, zones[i].rf,
                   zones[i].score, nomNiveau(zones[i].confirmation.confirme));
@@ -635,6 +662,7 @@ void afficherEtat() {
 void aideSerie() {
   Serial.println("Commandes série :");
   Serial.println("  etat | panne | reprise | redemarrer | test hors_plage | test incoherent");
+  Serial.println("  bruit off | bruit on   (bruit de mesure ±0,01 ; off pour le test du capteur figé)");
   Serial.println("  action <zone> <actions...>   ex. : action Z1 servo sirene projecteur");
   Serial.println("  {json}  commande complète, ex. : {\"id\":\"C1\",\"type\":\"action\",\"zone\":\"Z2\",\"actions\":[\"led\"]}");
   Serial.println("  {\"id\":\"C2\",\"type\":\"config\",\"seuil_orange\":0.3,\"seuil_rouge\":0.6}");
@@ -685,6 +713,12 @@ void commandeSerie(const char* ligne) {
     Serial.println("Fin de panne : reconnexion");
   } else if (strcmp(ligne, "redemarrer") == 0) {  // T9
     ESP.restart();
+  } else if (strcmp(ligne, "bruit off") == 0) {  // T7 : valeurs fixes -> « capteur figé » après 60 s
+    bruitActif = false;
+    Serial.println("Bruit de mesure coupé : laisser une zone au-dessus de 0,4 sans y toucher ~70 s");
+  } else if (strcmp(ligne, "bruit on") == 0) {
+    bruitActif = true;
+    Serial.println("Bruit de mesure actif (±0,01)");
   } else if (strcmp(ligne, "test hors_plage") == 0) {  // T7 : le moteur doit rejeter
     jsonTelemetrie(charge, sizeof charge, "Z2", 1.0f, 1.0f, 1.2f, ROUGE, horodatage());
     publier(T_TELEMETRY, charge);
