@@ -81,7 +81,7 @@ def _creer_client_mqtt(moteur: Moteur) -> ClientMqtt | None:
     hote = os.getenv("MQTT_HOST", "")
     utilisateur, mot_de_passe = os.getenv("MQTT_USER_ENGINE", ""), os.getenv("MQTT_PASS_ENGINE", "")
     if not hote or "xxxx" in hote or not utilisateur or mot_de_passe in {"", "a-remplir"}:
-        log.warning("Identifiants HiveMQ absents du .env : le moteur démarre SANS MQTT "
+        log.warning("Identifiants MQTT absents du .env : le moteur démarre SANS MQTT "
                     "(le twin s'affiche, mais aucun capteur ni aucune commande).")
         return None
     return ClientMqtt(

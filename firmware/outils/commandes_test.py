@@ -3,7 +3,7 @@
 Le moteur n'envoie jamais de commande invalide : cet outil joue son rôle pour prouver que
 le firmware rejette ce que la section 8 du backbone interdit (ack avec ok=false).
 Il publie sur portguard/esp01/cmd, donc il utilise l'identifiant du moteur
-(MQTT_USER_ENGINE / MQTT_PASS_ENGINE dans le .env, voir .env.example).
+(MQTT_USER_ENGINE / MQTT_PASS_ENGINE dans le .env, voir docs/emqx.md).
 
 L'âge des commandes n'est vérifié qu'une fois l'heure NTP reçue par l'ESP32 (quelques secondes
 après la connexion WiFi) : le cas « commande en retard » échoue si on lance l'outil trop tôt.

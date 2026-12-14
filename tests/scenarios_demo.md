@@ -5,7 +5,7 @@
 
 ## Avant la séance (10 min)
 
-1. Le `.env` contient les identifiants HiveMQ (fournis par Ziyad).
+1. Le `.env` contient l'adresse du broker EMQX et les identifiants (fournis en privé par Omar).
 2. Terminal 1 : `cd engine` puis `uvicorn app.main:app` → http://localhost:8000 ouvert en plein écran (F11).
 3. Terminal 2 : `python simulator/virtual_nodes.py --scenario calme --interactif`.
 4. Wokwi lancé par Omar : sur le twin, les deux capteurs sont **En ligne**.

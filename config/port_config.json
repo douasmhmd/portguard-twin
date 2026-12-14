@@ -1,5 +1,5 @@
 {
-  "version": "0.2",
+  "version": "0.3",
   "description": "Source unique de vérité du port type PortGuard Twin. Toute modification passe par une pull request validée par P2, P3 et P4.",
   "regles": {
     "poids_son": 0.5,
@@ -10,6 +10,7 @@
     "lectures_confirmation": 3,
     "rid_validite_s": 5,
     "ack_timeout_s": 3,
+    "delai_grace_auto_s": 3,
     "heartbeat_s": 10,
     "hors_ligne_apres_s": 30,
     "capteur_fige_apres_s": 60

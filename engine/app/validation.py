@@ -100,14 +100,22 @@ def valider_ack(msg: dict) -> dict:
     return {"id": identifiant, "ok": msg["ok"], "detail": detail if isinstance(detail, str) else ""}
 
 
-def valider_message_twin(msg: object) -> str:
-    """Seul message accepté du twin : {"type": "executer", "reco_id": "R1"}. Retourne reco_id."""
-    if not isinstance(msg, dict) or msg.get("type") != "executer":
+def valider_message_twin(msg: object, config: dict) -> tuple[str, str]:
+    """Messages acceptés du twin (backbone, section 10) :
+      {"type": "executer", "reco_id": "R1"}  -> ("executer", "R1")
+      {"type": "arreter", "zone": "Z2"}      -> ("arreter", "Z2")  (constat d'intégration n° 5)
+    """
+    if not isinstance(msg, dict) or msg.get("type") not in {"executer", "arreter"}:
         raise Rejet("type de message twin inconnu")
-    reco_id = msg.get("reco_id")
-    if not isinstance(reco_id, str) or not FORMAT_ID_RECO.match(reco_id):
-        raise Rejet("reco_id invalide")
-    return reco_id
+    if msg["type"] == "executer":
+        reco_id = msg.get("reco_id")
+        if not isinstance(reco_id, str) or not FORMAT_ID_RECO.match(reco_id):
+            raise Rejet("reco_id invalide")
+        return "executer", reco_id
+    zone = msg.get("zone")
+    if not isinstance(zone, str) or zone not in config["zones"]:
+        raise Rejet("zone invalide pour l'arrêt de la dissuasion")
+    return "arreter", zone
 
 
 class DetecteurCapteurFige:

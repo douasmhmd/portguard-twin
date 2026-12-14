@@ -132,5 +132,33 @@
       "zone": "Z2",
       "texte": "R1 : servo, sirène, projecteur, alerte PC"
     }
-  ]
+  ],
+  "mesures": {
+    "Z1": {
+      "son": 0.62,
+      "rf": 0.7,
+      "score": 0.66
+    },
+    "Z2": {
+      "son": 0.8,
+      "rf": 0.64,
+      "score": 0.72
+    },
+    "Z3": {
+      "son": 0.55,
+      "rf": 0.61,
+      "score": 0.58
+    },
+    "Z4": {
+      "son": 0.08,
+      "rf": 0.12,
+      "score": 0.1
+    },
+    "Z5": {
+      "son": 0.12,
+      "rf": 0.2,
+      "score": 0.16
+    }
+  },
+  "dissuasion": []
 }

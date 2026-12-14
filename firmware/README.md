@@ -78,7 +78,7 @@ Le broker de l'équipe est un déploiement EMQX Cloud Serverless (géré par Oma
 
 1. Console EMQX Cloud, page **Overview** du déploiement : l'adresse (*Connection Information*) et le port **8883** (MQTT over TLS). Serverless n'accepte ni le port 1883 ni les connexions anonymes.
 2. **Access Control > Authentication** : un identifiant et un mot de passe par client (ESP32, moteur, nœuds virtuels, faux ESP32).
-3. **Access Control > Authorization** : chaque identifiant a une règle **`portguard/#`**, publication et abonnement autorisés. Les topics restent ceux du contrat (`portguard/esp01/telemetry`, `portguard/esp01/cmd`…) : sans cette règle, EMQX ignore les messages sans erreur visible.
+3. **Access Control > Authorization** : les règles par identifiant et par topic sont dans [`docs/emqx.md`](../docs/emqx.md) (l'ESP32 publie sur `telemetry`, `rid`, `status`, `ack` et s'abonne à `cmd`). Sans règle, EMQX ignore les messages sans erreur visible.
 4. Dans Wokwi, `secrets.h` (copie de `secrets.example.h`) avec l'adresse, l'identifiant de l'ESP32, son mot de passe et `TOPIC_PREFIX "portguard"`. Le moniteur série doit afficher `MQTT connecté en tant que <identifiant>, topics portguard/esp01/...`.
 5. Côté PC, le `.env` du moteur et du twin a le même `MQTT_HOST`, `MQTT_PORT=8883` et `TOPIC_PREFIX=portguard` (voir `.env.example`). Chaque programme se connecte avec un identifiant client (*client id*) différent : `esp01` pour l'ESP32.
 
