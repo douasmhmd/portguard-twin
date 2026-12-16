@@ -269,6 +269,33 @@ static void testIdBrut() {
   VERIFIER(!extraireIdBrut("{\"id\":\"C9001\"", 13, petit, sizeof petit));  // ne tient pas
 }
 
+// Bruit de mesure : ±0,01, toujours dans [0, 1], et le score reste cohérent pour le moteur.
+static void testBruit() {
+  VERIFIER(ajouterBruit(0.5f, 0) == 0.5f);
+  VERIFIER(ajouterBruit(0.5f, 1) == 0.51f);
+  VERIFIER(ajouterBruit(0.5f, -1) == 0.49f);
+  VERIFIER(ajouterBruit(0.5f, 5) == 0.51f);    // pas borné à ±1
+  VERIFIER(ajouterBruit(1.0f, 1) == 1.0f);     // près des bornes : centré sur 0,99 ou 0,01
+  VERIFIER(ajouterBruit(1.0f, 0) == 0.99f);
+  VERIFIER(ajouterBruit(1.0f, -1) == 0.98f);
+  VERIFIER(ajouterBruit(0.0f, -1) == 0.0f);
+  VERIFIER(ajouterBruit(0.0f, 0) == 0.01f);
+  VERIFIER(ajouterBruit(0.0f, 1) == 0.02f);
+  float pire = 0;
+  for (int s = 0; s <= 4095; s += 5)
+    for (int p = -1; p <= 1; p++) {
+      float v = normaliserAdc(s), b = ajouterBruit(v, p);
+      VERIFIER(b >= 0.0f && b <= 1.0f);
+      VERIFIER(fabsf(b - v) <= 0.0201f);  // ±0,01 autour d'un centre à 0,01 au plus de la mesure
+      // Trois pas, trois valeurs différentes, partout (bornes comprises) : rien ne reste figé.
+      if (p == 0) VERIFIER(ajouterBruit(v, -1) != b && ajouterBruit(v, 1) != b && ajouterBruit(v, -1) != ajouterBruit(v, 1));
+      float rf = ajouterBruit(normaliserAdc(4095 - s), -p), score = calculerScore(b, rf);
+      float ecart = fabsf(score - (0.5f * b + 0.5f * rf));
+      if (ecart > pire) pire = ecart;
+    }
+  VERIFIER(pire <= 0.0051f);
+}
+
 // Une ligne JSON par message, préfixée du genre attendu, pour verifier_contrat.py.
 static void emettreMessages() {
   char b[200];
@@ -279,6 +306,14 @@ static void emettreMessages() {
         jsonTelemetrie(b, sizeof b, ZONES[z], son, rf, score, niveauDe(score, 0.4f, 0.7f), 1765480000UL);
         printf("telemetry %s\n", b);
       }
+    }
+  // Mesures bruitées (±0,01), y compris aux bornes
+  for (int s = 0; s <= 4095; s += 819)
+    for (int p = -1; p <= 1; p++) {
+      float son = ajouterBruit(normaliserAdc(s), p), rf = ajouterBruit(normaliserAdc(4095 - s), -p);
+      float score = calculerScore(son, rf);
+      jsonTelemetrie(b, sizeof b, "Z2", son, rf, score, niveauDe(score, 0.4f, 0.7f), 1765480000UL);
+      printf("telemetry %s\n", b);
     }
   for (int r = 0; r < NB_RID; r++)
     for (int z = 0; z < NB_ZONES; z++) {
@@ -314,6 +349,7 @@ int main(int argc, char** argv) {
     return 0;
   }
   testScore();
+  testBruit();
   testNiveaux();
   testConfirmation();
   testZoneRid();
