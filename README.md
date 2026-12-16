@@ -4,6 +4,11 @@
 
 Projet IoT · 2026-2027
 
+
+https://github.com/user-attachments/assets/1a3eb1bd-191f-4962-8871-f72f6d4b1825
+
+
+
 > Wokwi simule le système de détection passive sur le terrain, le digital twin reproduit en temps réel le port avec ses zones et ses drones, et la plateforme d'aide à la décision indique à l'opérateur l'action concrète à mener, puis l'envoie au terrain.
 
 ## Architecture : tout sur site, sauf le broker
